@@ -63,6 +63,7 @@
      <button id="add">＋ 新建 Cue</button>
     </div>
     <div id="findBox" role="search" aria-label="本场 Cue" hidden>
+     <button type="button" id="linked" hidden aria-label="移除片段筛选" title="查看全部片段"><span></span><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 4l8 8m0-8-8 8"/></svg></button>
      <input id="query" aria-label="查找 Cue" type="search" autocomplete="off" maxlength="120" aria-controls="rows" placeholder="名称、时间或动作">
      <span id="matches" role="status" aria-live="polite"></span>
      <button id="dismiss" aria-label="关闭查找">取消</button>
@@ -75,7 +76,7 @@
  </div>
  <footer><span id="message" role="status">仅在本页试排。关闭页面前，导出排练单即可保留修改。</span><button id="reset">恢复示例</button></footer>
  <details id="log"><summary>查看执行记录</summary><ol></ol></details>
- <small>ZestLab Open 0.5.0　·　AGPL-3.0-only　·　github.com/Pzhz2231/ZestLab-Open</small>
+ <small>ZestLab Open 0.6.0　·　AGPL-3.0-only　·　github.com/Pzhz2231/ZestLab-Open</small>
 </main>
 <dialog id="edit" aria-labelledby="heading">
  <form>
@@ -96,7 +97,7 @@
  </form>
 </dialog>
 <script>/* LOGIC */</script>
-<!-- Source and build instructions at https://github.com/Pzhz2231/ZestLab-Open/tree/v0.5.0 -->
+<!-- Source and build instructions at https://github.com/Pzhz2231/ZestLab-Open/tree/v0.6.0 -->
 <template id="licenses"><pre><!-- LICENSES --></pre></template>
 </body>
 </html>

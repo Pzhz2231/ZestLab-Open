@@ -1,6 +1,6 @@
 # 离线 Cue 排练台
 
-[English](CueLab.en.md) · [下载单文件](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.5.0/cue-lab.html)
+[English](CueLab.en.md) · [下载单文件](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.6.0/cue-lab.html)
 
 用近期桌面浏览器打开 `cue-lab.html`。整场在浏览器内静音模拟。波纹和灯塔表示两个片段的状态，页面不会连接音响、灯控或观众房间。
 
@@ -29,6 +29,14 @@
 试着将「灯塔亮起」改成「导演 GO」。再排一遍，第一次放行后等到第二条 GO。放行后展开这一条，可同时核对潮声续播和灯塔起播。结果只留在本轮试排里，重新开始会清空，导出的 JSON 只包含编排内容。
 
 开发者可复用 [复核逻辑](../web/scene/cue-passages.js) 和 [边界测试](../tests/cue_passages.mjs)。给单场调度器绑定一次记录器，每次播放器上报后调用 `sample()`。结束、出错和停止会取消订阅。复核只观察播放器状态，不能据此判断现场设备是否正常输出。
+
+## 从片段查找 Cue
+
+点时间轴左端的「潮声 4」。列表只显示影响潮声的四条 Cue。输入「音量」，上下键切换两个结果。回车打开编辑，取消编辑后仍能接着查。
+
+换到「灯塔 2」，选中「落幕」。两个片段会同时高亮，这条 Cue 让潮声淡出 1.8 秒，同时关闭灯塔。点搜索框旁的片段标签可以移除限定并保留关键词。按 Esc 返回原来的查找或片段按钮。开始试排会自动退出筛选，按完整排练单运行。
+
+开发时，先用 [`indexCues`](../web/scene/cue-search.js) 构建 Cue 索引，再把返回值传入 `indexClipCues`。后者按片段实例 ID 返回一组按谱面排序的动作，保留同一毫秒内的编排顺序。是否实际执行取决于条件和放行状态，可从[显示辅助模块](../web/run/cue-display.js)读取当前等待点和时钟状态。
 
 ## 快速定位
 

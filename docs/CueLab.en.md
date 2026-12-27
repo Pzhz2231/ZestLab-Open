@@ -1,6 +1,6 @@
 # Offline Cue Lab
 
-[中文](CueLab.md) · [Download the standalone page](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.5.0/cue-lab.html)
+[中文](CueLab.md) · [Download the standalone page](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.6.0/cue-lab.html)
 
 Open `cue-lab.html` in a recent desktop browser. The page simulates two clips, sea and lighthouse, with a silent player. It never connects to audio, lighting or audience devices.
 
@@ -29,6 +29,14 @@ After pressing **GO · 放行**, expand **等候 … · 1 段续播** under the 
 Change **灯塔亮起** to **导演 GO** and run the score again. After the second GO, open its result. The sea continues and the lighthouse starts. Results belong to the current run. Restarting clears them, and the exported JSON contains only the authored score.
 
 To integrate the [recorder](../web/scene/cue-passages.js), bind it once to a single-scene conductor before starting and call `sample()` on each update. Completion, failure and stop unsubscribe it. These observations describe the player. They cannot verify a physical output. See the [boundary cases](../tests/cue_passages.mjs).
+
+## Find Cues by clip
+
+Click **潮声 4** (sea) beside the timeline to list its four Cues. Type **音量** (level) to compare the two volume changes. Use Up or Down to choose a result and Enter to edit. Cancel the edit to resume your search.
+
+Switch to **灯塔 2** (lighthouse) and select **落幕** (curtain). Both tracks light up. The same Cue fades the sea over 1.8 seconds and turns off the light. Remove the clip label to keep the words and search all clips. Escape returns to the previous search or track button. Starting rehearsal clears the filter and runs the full score.
+
+Pass the result of [`indexCues`](../web/scene/cue-search.js) to `indexClipCues` for a map from clip instance IDs to ordered actions. Simultaneous actions retain their authored order. The [display helpers](../web/run/cue-display.js) distinguish the score position from elapsed time. Conditions and GO determine which actions run.
 
 ## Find a Cue
 

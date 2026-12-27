@@ -1,11 +1,13 @@
-import {indexCues} from '../web/scene/cue-search.js'
+import {indexCues,indexClipCues} from '../web/scene/cue-search.js'
 
 // A read-only cursor over the authored score. It never seeks a running
 // conductor and does not enter the document or the edit history.
 export function cueLocator({q,stamp,edit,running}){
  const list=q('#rows'),rail=q('.over'),search=q('#query'),box=q('#findBox')
  const open=q('#find'),hint=q('#hint'),empty=q('#noCues')
- const intro='点选时间轴定位 Cue，或直接点列表编辑。'
+ const linked=q('#linked')
+ const intro='点片段名查关联，点时间轴定位 Cue。'
+ let lanes=[],scope=null,restore=null
  let entries=[],hits=[],index=0,locked=false,gesture=null,priorTop=0
  const description=i=>entries[i].time+' · '+entries[i].name+' · '+entries[i].mode
  function mark(i,reveal=true){
@@ -15,6 +17,7 @@ export function cueLocator({q,stamp,edit,running}){
   index=i
   const {row,pin}=entries[i]
   row.dataset.picked=pin.dataset.picked=''
+  for(const lane of lanes)lane.el.toggleAttribute('data-target',lane.ids.has(entries[i].id))
   rail.setAttribute('aria-valuenow',i+1)
   rail.setAttribute('aria-valuetext',description(i))
   if(!box.hidden)q('#matches').textContent=(hits.indexOf(i)+1)+' / '+hits.length
@@ -29,14 +32,24 @@ export function cueLocator({q,stamp,edit,running}){
  }
  function clear(){
   if(!entries[index])return
+  for(const lane of lanes)lane.el.removeAttribute('data-target')
   entries[index].row.removeAttribute('data-picked')
   entries[index].pin.removeAttribute('data-picked')
  }
- function filter(){
+ function setScope(next){
+  scope=next
+  linked.hidden=!next
+  linked.querySelector('span').textContent=next?.name||''
+  for(const lane of lanes)lane.button.setAttribute('aria-pressed',String(next===lane))
+  search.setAttribute('aria-label',next?'在「'+next.name+'」的关联 Cue 中查找':'查找 Cue')
+  search.placeholder=next?'筛选关联 Cue':'名称、时间或动作'
+  empty.textContent=next?'这个片段没有匹配的 Cue。清空搜索词，或移除片段筛选。':'没找到匹配的 Cue。试试「GO」或「潮声」。'
+ }
+ function filter(preferred){
   const tokens=search.value.trim().toLowerCase().split(/\s+/)
   hits=[]
-  entries.forEach(({text,row,pin},i)=>{
-   const visible=tokens.every(term=>text.includes(term))
+  entries.forEach(({id,text,row,pin},i)=>{
+   const visible=(!scope||scope.ids.has(id))&&tokens.every(term=>text.includes(term))
    row.hidden=!visible
    pin.toggleAttribute('data-faded',!visible)
    if(visible)hits.push(i)
@@ -45,10 +58,12 @@ export function cueLocator({q,stamp,edit,running}){
   list.hidden=!hits.length
   if(!hits.length){
    clear();q('#matches').textContent='0 项'
-  }else mark(hits[0])
+  }else mark(hits.includes(preferred)?preferred:hits[0])
  }
  function close(returnFocus=false){
   if(box.hidden)return
+  const origin=scope?.button||open
+  restore=null;setScope(null)
   search.value='';box.hidden=empty.hidden=true;list.hidden=false
   q('#order').hidden=q('#cueActions').hidden=false
   open.setAttribute('aria-expanded','false')
@@ -56,30 +71,49 @@ export function cueLocator({q,stamp,edit,running}){
   hits=entries.map((_,i)=>i)
   clear();list.scrollTop=priorTop
   hint.textContent=intro
-  if(returnFocus)open.focus({preventScroll:true})
+  if(returnFocus){
+   origin.focus({preventScroll:true,focusVisible:true})
+   origin.scrollIntoView({block:'nearest'})
+  }
  }
- function show(){
+ function show(lane=null){
   if(locked||running()||q('#edit').open)return
-  if(box.hidden){
+  const fromList=box.hidden
+  if(lane){
+   if(lane===scope)return leaveScope()
+   if(!scope&&!fromList)restore={query:search.value,index,top:list.scrollTop}
+   setScope(lane);search.value=''
+  }
+  if(fromList){
    priorTop=list.scrollTop
    q('#order').hidden=q('#cueActions').hidden=true
    box.hidden=false;open.setAttribute('aria-expanded','true')
-   hint.textContent='↑ ↓ 选择匹配项，回车编辑。'
-   filter()
   }
-  search.focus();search.select()
+  hint.textContent=scope?'仅看「'+scope.name+'」　↑ ↓ 选择，回车编辑。':'↑ ↓ 选择匹配项，回车编辑。'
+  if(lane||fromList)filter()
+  search.focus({preventScroll:true});search.select()
   if(matchMedia('(max-width:900px)').matches)box.closest('.list').scrollIntoView({block:'start'})
  }
- open.onclick=show
+ function leaveScope(){
+  if(!restore)return close(true)
+  const previous=restore;restore=null
+  setScope(null);search.value=previous.query;filter(previous.index)
+  list.scrollTop=previous.top
+  show()
+ }
+ linked.onclick=()=>{
+  restore=null;setScope(null);filter(index);show()
+ }
+ open.onclick=()=>show()
  q('#dismiss').onclick=()=>close(true)
- search.oninput=filter
+ search.oninput=()=>filter()
  document.addEventListener('keydown',e=>{
   if(e.isComposing||q('#edit').open||locked||e.defaultPrevented)return
   if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==='k'){
    e.preventDefault();show();return
   }
   if(box.hidden)return
-  if(e.key==='Escape'){e.preventDefault();close(true);return}
+  if(e.key==='Escape'){e.preventDefault();if(scope)leaveScope();else close(true);return}
   if(e.target!==search||!hits.length||e.altKey||e.ctrlKey||e.metaKey)return
   if(e.key==='Enter'){e.preventDefault();if(!e.repeat)edit(index)}
   if(['ArrowDown','ArrowUp'].includes(e.key)){
@@ -124,11 +158,27 @@ export function cueLocator({q,stamp,edit,running}){
  const bind=score=>{
   close();locked=false;index=0
   const labels=indexCues([score.graph.first],ms=>stamp(ms,true))
+  const links=indexClipCues(labels)
+  lanes=[...q('#lanes').querySelectorAll('[data-clip]')].map(el=>{
+   const button=el.querySelector('button'),name=button.textContent
+   const ids=new Set((links.get(el.dataset.clip)||[]).map(link=>link.id))
+   const lane={el,button,name,ids}
+   button.type='button'
+   button.title='查看「'+name+'」关联的 '+ids.size+' 个 Cue'
+   button.setAttribute('aria-label',button.title)
+   button.setAttribute('aria-controls','rows')
+   const badge=document.createElement('span')
+   badge.textContent=String(ids.size)
+   button.append(badge)
+   button.onclick=()=>show(lane)
+   return lane
+  })
+  setScope(null)
   entries=score.points.map((point,i)=>{
    const {terms,time}=labels.get(point.id),row=list.children[i],button=row.querySelector('button')
    const mode=button.querySelector('.cueState').textContent
    const text=[terms,time,mode,button.title].join(' ').toLowerCase()
-   return {name:point.name,time,mode,text,row,button,pin:q('#pins').children[i]}
+   return {id:point.id,name:point.name,time,mode,text,row,button,pin:q('#pins').children[i]}
   })
   hits=entries.map((_,i)=>i)
   rail.setAttribute('aria-valuemax',entries.length)
@@ -137,6 +187,7 @@ export function cueLocator({q,stamp,edit,running}){
  function controls(active){
   if(active&&!locked){close();clear();gesture=null}
   locked=active
+  for(const lane of lanes)lane.button.disabled=active
   open.disabled=active;rail.tabIndex=active?-1:0
   rail.setAttribute('aria-disabled',String(active))
   if(active)hint.textContent='试排中。停止后可继续编辑。'

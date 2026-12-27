@@ -1,6 +1,6 @@
 // Search is read-only. Names may repeat across scenes and tracks.
 import assert from 'node:assert/strict'
-import {indexCues} from '../web/scene/cue-search.js'
+import {indexCues,indexClipCues} from '../web/scene/cue-search.js'
 
 const scene={
  id:'first',name:'归港',
@@ -31,6 +31,18 @@ assert.deepEqual(hits.get('dim').steps.map(s=>[s.operation,s.name,s.track]),
  [['音量 30%','片段','潮声'],['停止','片段','海面']])
 assert.equal(hits.get('repeat').scene.id,'encore')
 assert.deepEqual(hits.get('repeat').steps,[])
+const links=indexClipCues(hits)
+assert.deepEqual([...links.keys()],['picture','sound'])
+assert.deepEqual(links.get('picture').map(l=>[l.name,l.ms,l.operation,l.mode]),[
+ ['靠岸',2020,'播放','条件'],['转场',24000,'停止','导演 GO']
+])
+assert.ok(links.get('picture')[0].condition.includes('向右'))
+assert.deepEqual(links.get('sound'),[{id:'dim',sceneId:'first',name:'转场',ms:24000,
+ time:'24000ms',mode:'导演 GO',condition:'',operation:'音量 30%'}])
+const another={...scene,nodes:[scene.nodes[0],{...scene.nodes[0],id:'dim-again'}]}
+const ordered=indexClipCues(indexCues([another],String))
+assert.deepEqual(ordered.get('sound').map(l=>l.id),['dim','dim-again'])
+assert.equal(indexClipCues(new Map()).size,0)
 assert.deepEqual([scene,encore],copy)
 assert.equal(indexCues([],String).size,0)
 console.log('OK: ordered cue search, literal conditions, action targets, duplicate names and immutability')

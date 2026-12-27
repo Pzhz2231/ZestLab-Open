@@ -155,7 +155,7 @@ function renderDocument(){
   const endLabel=p.until===Infinity?'离场':stamp(p.until,true)
   const label=names[id]+' · '+stamp(p.start,true)+' 至 '+endLabel+(p.conditional?' · 受条件影响':'')
   lane.title=label;lane.setAttribute('aria-label',label)
-  bed.append(bar);lane.append(part('span',names[id]),bed);q('#lanes').append(lane)
+  bed.append(bar);lane.append(part('button',names[id]),bed);q('#lanes').append(lane)
  }
  if(!score.plan.size){
   const lane=part('div');lane.className='lane';lane.append(part('span','标记'),part('div'));q('#lanes').append(lane)

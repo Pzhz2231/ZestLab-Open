@@ -33,9 +33,13 @@ def exercise(browser, file, out):
         assert lab.locator("#title").inner_text() not in stage.title()
         return stage
 
-    def closed(stage):
-        if not stage.is_closed():
-            stage.wait_for_event("close")
+    def close_stage(stage, action):
+        # Closing a popup may complete within the click or navigation.
+        # Subscribe before the action and verify the owning context, too.
+        assert not stage.is_closed()
+        with stage.expect_event("close"):
+            action()
+        assert stage.is_closed() and ctx.pages == [lab]
         expect(project).to_have_attribute("aria-pressed", "false")
 
     def signature(stage):
@@ -87,16 +91,13 @@ def exercise(browser, file, out):
         stage.wait_for_timeout(270)
         assert signature(stage) == frozen
         snap(stage, "light")
-        project.click()
-        closed(stage)
+        close_stage(stage, project.click)
         expect(lab.locator("#phase")).to_have_text("暂停")
         stage = open_stage()
-        lab.click("#stop")
-        closed(stage)
+        close_stage(stage, lab.locator("#stop").click)
         expect(lab.locator("#title")).to_have_text(original)
         stage = open_stage()
-        lab.reload()
-        closed(stage)
+        close_stage(stage, lab.reload)
         expect(lab.locator("#play")).to_be_enabled()
         assert not errors, errors
         print("PASS stage only, blocked popup, fullscreen, director GO, pause, stop and reload")
