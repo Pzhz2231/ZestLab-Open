@@ -92,7 +92,9 @@ li+li{margin-top:.25rem}
 #rows [data-state=skipped] .cueState{color:var(--muted)}
 #rows [aria-current=step]{background:#1a3046;border-color:#375774;box-shadow:inset .16rem 0 var(--blue)}
 #rows [data-state=waiting]{box-shadow:inset .16rem 0 var(--go);border-color:#836641}
-#rows button:disabled{opacity:1}
+#rows button:disabled,#rename:disabled{opacity:1}
+#rename:disabled svg{visibility:hidden}
+#rows .cuePassage[open]{padding-bottom:.55rem}
 #hint{border-top:1px solid var(--line);padding:.95rem .22rem 0;margin-top:.75rem}
 footer{margin-top:.95rem;flex-wrap:wrap;gap:.32rem}
 footer button{font-size:.93rem}

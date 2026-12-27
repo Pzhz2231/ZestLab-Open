@@ -13,7 +13,9 @@
 
 ## 试排一段跨越五个 Cue 的潮声
 
-[下载离线 Cue 排练台](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.3.0/cue-lab.html)，用桌面浏览器打开。点「开始试排」，到 2.2 秒时先别按 GO。观察左上角的两个时钟，Cue 停在原位，已经起播的潮声仍在走。按下「GO · 放行」后，A 航线点亮灯塔。再换成 B，潮声会升到 85%。
+[下载离线 Cue 排练台](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.4.0/cue-lab.html)，用桌面浏览器打开。点「开始试排」，到 2.2 秒时先别按 GO。观察左上角的两个时钟，Cue 停在原位，已经起播的潮声仍在走。按下「GO · 放行」后，A 航线点亮灯塔。再换成 B，潮声会升到 85%。
+
+放行后，展开这条 Cue 下的等候记录，看看潮声有没有接着播。下一轮在 GO 前暂停几秒，核对等候时长是否扣除了暂停。
 
 点时间轴上的菱形标记，右侧会选中对应的 Cue。试按 `Ctrl+K` 或 `⌘K`，输入「潮声 音量」，用上下键切换两个结果，按回车编辑。
 
@@ -67,10 +69,11 @@ python3 rehearse.py
 | 检查悬空引用、素材与时间范围 | [总谱校验](engine/commands.py) · [素材规则](engine/arrangement.py) |
 | 入场、投票、审核留言与投影 | [互动规格](engine/participation.py) · [房间](engine/interact.py) · [投票画面](web/interact/vote-program.js) |
 | 找到目标场景，复盘排练路线 | [执行图](web/run/graph.js) · [选路](web/run/draft-route.js) · [虚拟时钟](web/run/virtual.js) · [记录](web/run/visit-timeline.js) |
+| 在时间轴找 Cue，检查跨 GO 续播 | [搜索](web/scene/cue-search.js) · [复核](web/scene/cue-passages.js) · [离线排练](web/run/cue-lab.js) |
 | 处理导演确认、跳转和恢复 | [调度器](web/run/conductor.js) · [恢复计划](web/run/restart-plan.js) |
 | 同步时间码、播放和输出 | [LTC / MTC](web/run/smpte.js) · [播放器](web/playback.js) · [节目输出](web/run/program-output.js) |
 
-**版本范围**　[0.3.0](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.3.0) 提供可复用的引擎模块和离线示例。完整 Studio 工作台、设备部署服务、AI 功能、云端账户与计费由 ZestLab 独立维护。播放器需要宿主提供同源媒体，接入现场设备前请单独验证。
+**版本范围**　[0.4.0](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.4.0) 提供可复用的引擎模块和离线示例。完整 Studio 工作台、设备部署服务、AI 功能、云端账户与计费由 ZestLab 独立维护。播放器需要宿主提供同源媒体，接入现场设备前请单独验证。
 
 ## 为观众设计候场和谢幕页
 

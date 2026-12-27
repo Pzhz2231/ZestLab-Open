@@ -1,6 +1,6 @@
 # Offline Cue Lab
 
-[中文](CueLab.md) · [Download the standalone page](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.3.0/cue-lab.html)
+[中文](CueLab.md) · [Download the standalone page](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.4.0/cue-lab.html)
 
 Open `cue-lab.html` in a recent desktop browser. The page simulates two clips, sea and lighthouse, with a silent player. It never connects to audio, lighting or audience devices.
 
@@ -12,6 +12,14 @@ Open `cue-lab.html` in a recent desktop browser. The page simulates two clips, s
 4. After stopping, choose **等导演放行** (the second Cue), change **音量** (level) to 50% and click **保存** (save). Select **导出 JSON** to download. Reload the page, then **打开** (open) the downloaded `zestlab.cue.json` to verify the edit.
 
 Timeline ranges are estimates. GO delays later starts, and a condition may skip an action. Cues sharing a millisecond keep their authored order.
+
+## Check playback across GO
+
+After pressing **GO · 放行**, expand **等候 … · 1 段续播** under the Cue. **继续播放** means the silent player reported the sea as active when the hold began, at GO and on the next advancing frame. The wait uses the media clock and excludes explicit pauses.
+
+Change **灯塔亮起** to **导演 GO** and run the score again. After the second GO, open its result. The sea continues and the lighthouse starts. Results belong to the current run. Restarting clears them, and the exported JSON contains only the authored score.
+
+To integrate the [recorder](../web/scene/cue-passages.js), bind it once to a single-scene conductor before starting and call `sample()` on each update. Completion, failure and stop unsubscribe it. These observations describe the player. They cannot verify a physical output. See the [boundary cases](../tests/cue_passages.mjs).
 
 ## Find a Cue
 

@@ -7,7 +7,8 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = ("web/score.js", "web/run/graph.js", "web/run/conductor.js", "web/run/virtual.js",
-           "web/scene/cue-plan.js", "web/scene/cue-search.js", "web/run/cue-lab.js",
+           "web/scene/cue-plan.js", "web/scene/cue-search.js",
+           "web/scene/cue-passages.js", "web/run/cue-lab.js",
            "tools/cue-lab-find.js", "tools/cue-lab-ui.js")
 
 
@@ -34,7 +35,7 @@ def build():
     notice = "\n".join(read(n) for n in ("LICENSE", "docs/brand/NOTICE.md", "docs/brand/Apache-2.0.txt"))
     return (read("tools/cue-lab.template.html")
             .replace("<!-- MARK -->", paths)
-            .replace("/* STYLE */", read("tools/cue-lab.css"))
+            .replace("/* STYLE */", read("tools/cue-lab.css") + "\n" + read("web/scene/cue-passages.css"))
             .replace("/* LOGIC */", scripts)
             .replace("<!-- LICENSES -->", html.escape(notice, quote=False)))
 

@@ -1,6 +1,7 @@
 // Small, closed data format for the offline example. Never accept arbitrary
 // documents, scene graphs, URLs or executable plugins from imported files.
 import {prepare} from './graph.js'
+import {cuePassages} from '../scene/cue-passages.js'
 import {Conductor} from './conductor.js'
 import {silentPlayer} from './virtual.js'
 import {clipPlan,markers} from '../scene/cue-plan.js'
@@ -67,7 +68,9 @@ export function labScore(input){
 export function labRehearsal(score,route){
  labCheck(['A','B'].includes(route),'请选择航线')
  const player=silentPlayer(score.graph)
- const run=new Conductor(score.graph,player,async()=>({simulation:true}),()=>{})
+ let review
+ const run=new Conductor(score.graph,player,async()=>({simulation:true}),()=>review?.sample())
+ review=cuePassages(run)
  let position=0
  function tick(ms){
   labCheck(Number.isSafeInteger(ms)&&ms>=0&&ms<=3600000,'无效时间间隔')
@@ -97,5 +100,5 @@ export function labRehearsal(score,route){
  }
  run.start(null,new Map([['航线',route]]))
  tick(0)
- return {run,go,tick,level:id=>run.terminal?0:player.level(id)}
+ return {run,review,go,tick,level:id=>run.terminal?0:player.level(id)}
 }

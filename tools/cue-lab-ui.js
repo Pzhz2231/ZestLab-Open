@@ -2,6 +2,7 @@
 import {actionName,cueAt} from '../web/scene/cue-plan.js'
 import {labScore,labRehearsal} from '../web/run/cue-lab.js'
 import {signals} from '../web/run/graph.js'
+import {showCuePassage} from '../web/scene/cue-passages.js'
 import {cueLocator} from './cue-lab-find.js'
 
 const example=/* TIDE */ null
@@ -119,6 +120,7 @@ function report(value,error=false){
 function clearRun(){
  cancelAnimationFrame(frameId)
  if(running())session.run.halt()
+ for(const detail of q('#rows').querySelectorAll('.cuePassage'))detail.remove()
  session=null
  lastTime=0;elapsed=0
 }
@@ -176,7 +178,7 @@ function paint(force=false){
  value('#mediaTime',stamp(position))
  value('#level b',!run?'—':Math.round(volume*100)+'%')
  q('#head').style.left=percentage(cursor)
- const key=[run?.phase,run?.log.length,run?.manualExit,focus?.id,run?.pending].join('/')
+ const key=[run?.phase,run?.log.length,session?.review.version,run?.manualExit,focus?.id,run?.pending].join('/')
  if(force||viewKey!==key){
   viewKey=key
   const play=q('#play')
@@ -195,14 +197,19 @@ function paint(force=false){
    label.dataset.new='false';label.textContent=caption;label.title=caption
    if(!reduced.matches)requestAnimationFrame(()=>{label.dataset.new='true'})
   }
+  let reportAdded=false
   q('#rows').querySelectorAll('button').forEach((button,i)=>{
+   const row=button.parentElement,result=session?.review.get(score.points[i].id)
+   if(result&&!row.querySelector('.cuePassage')){
+    showCuePassage(row,result);reportAdded=true
+   }
    const state=run?.gates[i]?.state||'future',current=focus===score.points[i]
    const changed=current&&!button.hasAttribute('aria-current')
    if(current)button.setAttribute('aria-current','step')
    else button.removeAttribute('aria-current')
    button.dataset.state=state
    button.querySelector('.cueState').textContent=({waiting:'待放行',skipped:'已跳过',done:'已执行',failed:'未完成'})[state]||modes[button.dataset.mode]
-   if(changed&&live){
+   if((changed||current&&reportAdded)&&live&&!q('#rows').contains(document.activeElement)){
     const box=q('#rows'),r=button.getBoundingClientRect(),bounds=box.getBoundingClientRect()
     if(r.bottom>bounds.bottom||r.top<bounds.top)box.scrollTop+=r.top-bounds.top-8
    }

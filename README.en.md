@@ -13,7 +13,9 @@
 
 ## Rehearse a sound bed across five Cues
 
-[Download the offline Cue Lab](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.3.0/cue-lab.html) and open it in a desktop browser. Press **开始试排** to start. At 2.2 seconds, wait before pressing GO. The Cue clock stops while the media clock keeps running. Release GO to light the lighthouse on route A. Try route B to raise the sea level to 85%.
+[Download the offline Cue Lab](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.4.0/cue-lab.html) and open it in a desktop browser. Press **开始试排** to start. At 2.2 seconds, wait before pressing GO. The Cue clock stops while the media clock keeps running. Release GO to light the lighthouse on route A. Try route B to raise the sea level to 85%.
+
+After GO, expand the wait time under the Cue to see if the sea kept playing. On the next run, pause before GO and check that the pause is excluded from the wait.
 
 Select a diamond on the timeline to find its Cue. Press `Ctrl+K` or `⌘K`, search for **潮声 音量** (sea sound and volume), then use the arrow keys to compare the two matches. Press Enter to edit.
 
@@ -67,10 +69,11 @@ The [rehearsal entry point](rehearse.py) validates the score and opens an in-mem
 | Check references, assets and timing | [Validation](engine/commands.py) · [Media rules](engine/arrangement.py) |
 | Admit seats, tally votes and moderate posts | [Specifications](engine/participation.py) · [Rooms](engine/interact.py) · [Projection](web/interact/vote-program.js) |
 | Trace a path and review a rehearsal | [Graph](web/run/graph.js) · [Routes](web/run/draft-route.js) · [Virtual clock](web/run/virtual.js) · [Log](web/run/visit-timeline.js) |
+| Locate a Cue and review playback across GO | [Search](web/scene/cue-search.js) · [Recorder](web/scene/cue-passages.js) · [Offline lab](web/run/cue-lab.js) |
 | Handle cues, jumps and recovery | [Conductor](web/run/conductor.js) · [Restart plan](web/run/restart-plan.js) |
 | Synchronize timecode and play media | [LTC / MTC](web/run/smpte.js) · [Player](web/playback.js) · [Program output](web/run/program-output.js) |
 
-[Version 0.3.0](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.3.0) ships engine modules and offline examples. The full Studio app, device deployment, AI features, hosted accounts and billing are maintained separately. The player expects same-origin media from a host. Test your hardware separately before a live show.
+[Version 0.4.0](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.4.0) ships engine modules and offline examples. The full Studio app, device deployment, AI features, hosted accounts and billing are maintained separately. The player expects same-origin media from a host. Test your hardware separately before a live show.
 
 ## Welcome the audience
 

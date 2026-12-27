@@ -21,7 +21,11 @@ test('the silent player executes both routes, including manual GO, pause, media 
   assert.equal(await sim.go(),true)
   assert.equal(await sim.go(),false)
   assert.equal(sim.level('sea'),.35)
+  assert.equal(sim.review.version,0)
   sim.tick(2400)
+  const crossing=sim.review.get('cue1')
+  assert.equal(crossing.waitMs,12800)
+  assert.deepEqual(crossing.tracks.map(t=>[t.id,t.outcome]),[['sea','continued']])
   assert.equal(c.last.active.includes('light'),path==='A')
   const gain=path==='A'?.35:.85
   assert.equal(sim.level('sea'),gain)
@@ -80,4 +84,20 @@ test('edits round trip without touching the original and unsupported input canno
   const input=structuredClone(tide);edit(input)
   assert.throws(()=>labScore(input))
  }
+})
+
+test('guide exercise: another GO lights the lighthouse while the sea keeps playing',async()=>{
+ const next=structuredClone(tide.cues)
+ next[2].mode='go'
+ const sim=labRehearsal(make(next),'A')
+ sim.tick(3200)
+ await sim.go()
+ sim.tick(1260)
+ assert.equal(sim.run.scoreTime(),3100)
+ await sim.go()
+ sim.tick(20)
+ const results=sim.review.values()
+ assert.deepEqual(results.map(r=>r.waitMs),[1000,360])
+ assert.deepEqual(results[1].tracks.map(t=>[t.id,t.outcome]),[['sea','continued'],['light','started']])
+ sim.run.halt()
 })
