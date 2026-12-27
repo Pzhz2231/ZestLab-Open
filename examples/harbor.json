@@ -1,0 +1,110 @@
+{
+  "schema": "zestengine.project",
+  "schemaVersion": 1,
+  "projectId": "00000000-0000-4000-8000-000000002589",
+  "revision": 1,
+  "name": "归港",
+  "content": {
+    "description": "",
+    "score": {
+      "schema": "studio.score/1",
+      "nodes": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "type": "scene",
+          "name": "雾起",
+          "note": "",
+          "nodes": [
+            {
+              "id": "00000000-0000-4000-8000-000000000002",
+              "type": "control",
+              "name": "收到观众选择",
+              "action": "director",
+              "note": "",
+              "interaction": {
+                "kind": "vote",
+                "title": "让哪一道光带小船回家？",
+                "output": "灯光",
+                "options": [
+                  "点亮灯塔",
+                  "举起渔火"
+                ],
+                "seconds": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "type": "branch",
+          "name": "两道光",
+          "mode": "variable",
+          "arms": [
+            {
+              "id": "00000000-0000-4000-8000-000000000004",
+              "type": "arm",
+              "name": "灯塔",
+              "condition": "灯光 == A",
+              "nodes": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000005",
+                  "type": "scene",
+                  "name": "点亮灯塔",
+                  "note": "",
+                  "nodes": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000006",
+                      "type": "control",
+                      "name": "灯塔亮起",
+                      "action": "director",
+                      "note": ""
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000007",
+              "type": "arm",
+              "name": "渔火",
+              "condition": "灯光 == B",
+              "nodes": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000008",
+                  "type": "scene",
+                  "name": "举起渔火",
+                  "note": "",
+                  "nodes": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000009",
+                      "type": "control",
+                      "name": "岸边回应",
+                      "action": "director",
+                      "note": ""
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000000-0000-4000-8000-00000000000a",
+          "type": "scene",
+          "name": "归港",
+          "note": "",
+          "nodes": [
+            {
+              "id": "00000000-0000-4000-8000-00000000000b",
+              "type": "control",
+              "name": "导演确认谢幕",
+              "action": "director",
+              "note": ""
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "assetRefs": []
+}

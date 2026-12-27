@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const src=readFileSync(new URL('../web/run/visit-timeline.js',import.meta.url))
+const {visitTimeline}=await import('data:text/javascript;base64,'+src.toString('base64'))
+let log=[]
+function add(kind,show,visit=1,scene='s',id=scene){
+ log.push(Object.freeze({seq:log.length+1,kind,show,visit,scene,id,detail:'DO-NOT-EXPORT'}))
+}
+add('showStart',0,0,'')
+add('sceneStart',0)
+add('waiting',20)
+add('director',40)
+add('interaction',40)
+add('released',41)
+add('arm',41,1,'s','b')
+add('sceneLeave',50)
+add('sceneStart',60,2,'s')
+add('videoEnd',390,2)
+add('mediaEnd',390,2)
+add('sceneEnd',390,2)
+add('sceneLeave',400,2)
+add('done',400,2)
+const result=visitTimeline(log,2,'finished')
+assert.equal(result.incomplete,false)
+assert.equal(result.rows.length,2)
+const [one,two]=result.rows
+assert.deepEqual([one.seq,two.seq,one.span,two.span,one.next,two.next],[2,9,50,340,'s',null])
+assert.deepEqual([one.waits,one.decisions,one.results,one.releases,one.arms,two.ends],[1,1,1,1,['b'],1])
+assert(!JSON.stringify(result).includes('DO-NOT-EXPORT'))
+const lost=visitTimeline(log.filter(e=>e.kind!=='director'),2,'finished')
+assert(lost.incomplete)
+assert.equal(lost.rows[0].span,null)
+assert.equal(lost.rows[0].next,null)
+const clip=visitTimeline(log.slice(4),2,'finished')
+assert(clip.clipped&&clip.incomplete&&clip.rows.length===1&&clip.rows[0].seq===9)
+let early=log.slice(0,7)
+const interrupted=visitTimeline([...early,{seq:8,scene:'s',kind:'stop',visit:1,show:45}],1,'stopped')
+assert(interrupted.rows[0].interrupted&&!interrupted.rows[0].left&&!interrupted.rows[0].next)
+const failed=visitTimeline([...log.slice(0,8),{seq:9,kind:'failure',scene:'new',visit:2,show:50}],2,'error')
+assert(failed.incomplete&&failed.rows.length===1&&!failed.rows[0].next)
+const wrongClock=visitTimeline(log.map(e=>e.seq===13?{...e,show:55}:e),2,'finished')
+assert(wrongClock.incomplete&&wrongClock.rows[1].span===null)
+console.log('OK · distinct visits · same-clock spans · manual stop · missing enter · gap · clipping · no content')
+const {readVisits,compareVisits}=await import('data:text/javascript;base64,'+src.toString('base64'))
+const context={project:'a',revision:2,signals:Object.fromEntries([...log,{kind:'stop'}].map(e=>[e.kind,true])),
+ scenes:new Set(['s','t']),arms:new Set(['b'])}
+const exported={project:'a',revision:2,phase:'finished',entries:log}
+const read=readVisits(exported,context)
+assert.deepEqual(compareVisits(read,['s','s']),{kind:'same',index:2})
+assert.deepEqual(compareVisits(read,['s','t']),{kind:'different',index:1})
+assert.deepEqual(compareVisits(read,['s']),{kind:'different',index:1})
+assert.deepEqual(compareVisits(read,['s','s','s']),{kind:'short',index:2})
+assert(!JSON.stringify(read).includes('DO-NOT-EXPORT'))
+assert.equal(compareVisits(readVisits({...exported,entries:log.slice(4)},context),['s']),null)
+assert.equal(compareVisits(readVisits({...exported,entries:log.filter(e=>e.seq!==4)},context),['s','s']),null)
+assert.deepEqual(compareVisits(interrupted,['s','s']),{kind:'stopped',index:1})
+for(const change of [{project:'b'},{revision:1},{phase:'running'},{entries:[...log,...log]},
+ {entries:log.slice(0,-1)},{entries:log.map(e=>e.seq===2?{...e,id:'t'}:e)},
+ {entries:log.map(e=>e.seq===5?{...e,scene:'not-here'}:e)}])
+ assert.throws(()=>readVisits({...exported,...change},context))
+console.log('OK · file reference · stable scene order · stop vs divergence · unknown for gaps · wrong project/revision refused')

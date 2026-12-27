@@ -1,0 +1,8 @@
+{
+ "tracks":{
+   "visual":{"label":"视觉","key":"V","icon":"video","accept":["video","image"]},
+   "music":{"label":"音乐","key":"M","icon":"music","accept":["audio"]},
+   "sfx":{"label":"音效","key":"S","icon":"fx","accept":["audio"]}
+ },
+ "modules":{"video":"播放视频","audio":"播放音频","image":"显示图片"}
+}

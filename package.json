@@ -1,0 +1,9 @@
+{
+  "name": "zestlab-open",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "engines": {"node": ">=22.12.0"},
+  "scripts": {"test": "node --test tests/*.mjs"}
+}

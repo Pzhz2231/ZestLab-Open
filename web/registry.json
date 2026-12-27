@@ -1,0 +1,86 @@
+{
+ "scene": {
+  "label": "场景",
+  "icon": "index",
+  "category": "全场流程"
+ },
+ "branch": {
+  "label": "条件分支",
+  "icon": "fork",
+  "category": "全场流程"
+ },
+ "director": {
+  "label": "导演确认",
+  "icon": "hold",
+  "category": "流程控制"
+ },
+ "wait": {
+  "label": "等待事件",
+  "icon": "clock",
+  "category": "流程控制"
+ },
+ "jump": {
+  "label": "场景跳转",
+  "icon": "route",
+  "category": "流程控制"
+ },
+ "event": {
+  "label": "事件动作",
+  "icon": "jumps",
+  "category": "流程控制"
+ },
+ "respond_comment": {
+  "label": "实时弹幕",
+  "category": "观众互动",
+  "icon": "respond_comment",
+  "interaction": "comment"
+ },
+ "respond_vote": {
+  "label": "观众投票",
+  "category": "观众互动",
+  "icon": "respond_vote",
+  "interaction": "vote"
+ },
+ "respond_words": {
+  "label": "实时词云",
+  "category": "观众互动",
+  "icon": "respond_words",
+  "interaction": "words"
+ },
+ "respond_energy": {
+  "label": "能量挑战",
+  "category": "观众互动",
+  "icon": "respond_energy",
+  "interaction": "energy"
+ },
+ "respond_light": {
+  "label": "全场光海",
+  "category": "观众互动",
+  "icon": "respond_light",
+  "interaction": "light"
+ },
+ "respond_mood": {
+  "label": "情绪反馈",
+  "category": "观众互动",
+  "icon": "respond_mood",
+  "interaction": "mood"
+ },
+ "respond_quiz": {
+  "label": "答题抢答",
+  "category": "观众互动",
+  "icon": "respond_quiz",
+  "interaction": "quiz"
+ },
+ "respond_draw": {
+  "label": "随机抽选",
+  "category": "观众互动",
+  "icon": "respond_draw",
+  "interaction": "draw"
+ },
+ "respond_qa": {
+  "label": "留言问答",
+  "category": "观众互动",
+  "icon": "respond_qa",
+  "interaction": "qa"
+ }
+}
