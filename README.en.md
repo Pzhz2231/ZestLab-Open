@@ -1,34 +1,94 @@
-# ZestLab Open
+<h1 align="center">
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/brand/mobile.en.svg">
+  <img alt="ZestLab Open · Interactive show engine" src="docs/brand/cover.en.svg" width="100%">
+</picture>
+</h1>
 
-Build a score, rehearse its branches, then take the next scene from a published audience vote. This repository contains ZestLab’s manual authoring and show-control modules, audience rooms and an offline example.
+<p align="center">Sequence scenes, media and director cues. Let the audience vote on what happens next.</p>
 
-[简体中文](README.md) · [Download the Harbor demo](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.1.0/harbor.html) · [ZestSDK](https://github.com/Pzhz2231/ZestSDK)
+<p align="center">
+  <a href="https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.1.0/harbor.html"><strong>Try Harbor</strong></a> &nbsp;· <a href="#quickstart">Quick start</a> &nbsp;· <a href="https://github.com/Pzhz2231/ZestSDK">ZestSDK</a> &nbsp;· <a href="README.md">中文</a>
+</p>
 
-## Rehearse Harbor
+## Two ways home
 
-Open the downloaded HTML file locally to select the lighthouse or the fishing lights. Both routes rejoin at the harbor. The event log shows scene entries and director cues.
+The fog rolls in. Should the boat follow the lighthouse or the fishing lights? [Download Harbor](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.1.0/harbor.html), open `harbor.html` in your browser and try both choices. Expand the event log to see where the scenes diverge and rejoin.
 
-With Python 3.10+ and Node.js 22.12+ installed, run these commands from the repository root. No other packages are required.
+<p>
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/brand/feature-mobile.en.svg">
+  <img alt="Fog rolls in. Route A follows the lighthouse, route B follows the fishing lights. Both reach home port." src="docs/brand/feature.en.svg" width="100%">
+</picture>
+</p>
+
+The Chinese-language demo simulates the published result with a click. It runs offline without an account and sends no cues to show equipment.
+
+<a name="quickstart"></a>
+## Rehearse locally
+
+Use **Python 3.10+** and **Node.js 22.12+**. No third-party packages are required.
 
 ```sh
+git clone https://github.com/Pzhz2231/ZestLab-Open.git
+cd ZestLab-Open
 python3 rehearse.py
-python3 rehearse.py --votes ABB
-python3 tools/build_preview.py --output harbor.html
+```
+
+The default run plays both routes. Each letter is a vote from one simulated seat. Change a single vote to switch paths.
+
+| Command | Outcome |
+| --- | --- |
+| `python3 rehearse.py --votes AAB` | Fog → Lighthouse → Home port |
+| `python3 rehearse.py --votes ABB` | Fog → Fishing lights → Home port |
+| `python3 rehearse.py --votes AB` | A tie stops the run for a manual decision |
+
+Rename a scene inside one branch of the [Harbor score](examples/harbor.json) and run `python3 rehearse.py` again. Build a local copy of the browser demo with `python3 tools/build_preview.py --output harbor.html`. Choose a fresh filename for each build.
+
+## Follow a vote through the engine
+
+The [rehearsal entry point](rehearse.py) validates the score and opens an in-memory room. After the room publishes its result, the [route script](tools/trace.mjs) passes the chosen option to the conductor. The individual votes stay in the room.
+
+| Task | Start here |
+| --- | --- |
+| Arrange scenes, branches and tracks | [Score tree](web/score.js) · [Editing](web/studio-focus/arrange.js) · [Tracks](web/scene/model.js) |
+| Check references, assets and timing | [Validation](engine/commands.py) · [Media rules](engine/arrangement.py) |
+| Admit seats, tally votes and moderate posts | [Specifications](engine/participation.py) · [Rooms](engine/interact.py) · [Projection](web/interact/vote-program.js) |
+| Trace a path and review a rehearsal | [Graph](web/run/graph.js) · [Routes](web/run/draft-route.js) · [Virtual clock](web/run/virtual.js) · [Log](web/run/visit-timeline.js) |
+| Handle cues, jumps and recovery | [Conductor](web/run/conductor.js) · [Restart plan](web/run/restart-plan.js) |
+| Synchronize timecode and play media | [LTC / MTC](web/run/smpte.js) · [Player](web/playback.js) · [Program output](web/run/program-output.js) |
+
+[Version 0.1.0](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.1.0) ships engine modules and offline examples. The full Studio app, device deployment, AI features, hosted accounts and billing are maintained separately. The player expects same-origin media from a host. Test your hardware separately before a live show.
+
+## Welcome the audience
+
+Create an audience page with [ZestSDK](https://github.com/Pzhz2231/ZestSDK). Edit `welcome` and `farewell` to change what the audience sees before and after a rehearsal. [Read the integration guide →](https://github.com/Pzhz2231/ZestSDK/blob/main/docs/audience.en.md)
+
+<details>
+<summary><strong>Connect a local checkout of ZestSDK 0.11+</strong></summary>
+
+Start in the engine repository. Keep the repositories in the same parent directory. Skip the first command if you already have ZestSDK. Edit `harbor.json` before packaging.
+
+```sh
+git clone https://github.com/Pzhz2231/ZestSDK.git ../ZestSDK
+cd ../ZestSDK
+python3 -m zestsdk init audience harbor.json --author demo --id harbor
+python3 -m zestsdk pack harbor.json harbor.zplug
+cd ../ZestLab-Open
+PYTHONPATH=../ZestSDK python3 tools/build_preview.py --audience ../ZestSDK/harbor.zplug --output my-show.html
+```
+
+Open `my-show.html`. Harbor reads the validated text, palette, font and alignment. A compatible host renders optional layers and widgets. The page cannot change the count or select a branch.
+
+</details>
+
+## Contribute
+
+```sh
 python3 -m unittest discover -s tests
 node --test tests/*.mjs
 ```
 
-Each letter represents one simulated seat. The Python [room](engine/interact.py) publishes a result. The [rehearsal](tools/trace.mjs) sends it through the same [scene graph](web/run/graph.js) and [conductor](web/run/conductor.js) as the virtual player. Tied votes stop with a nonzero exit status. The browser demo simulates a published result with one click.
+[Report a bug](https://github.com/Pzhz2231/ZestLab-Open/issues/new) with a synthetic example or follow the [contribution guide](CONTRIBUTING.md). Keep real shows, credentials and audience data private. [Apply for Starlight](https://show.zjtalker.cloud/zestlab/starlight/) to try the full workstation.
 
-## Work with the modules
-
-- [Score editing](web/score.js), [branch and media arrangement](web/studio-focus/arrange.js), [validation](engine/commands.py)
-- [Route simulation](web/run/draft-route.js), [restart planning](web/run/restart-plan.js), [rehearsal logs](web/run/visit-timeline.js)
-- [Timecode](web/run/smpte.js), [media playback](web/playback.js), [program output](web/run/program-output.js)
-- [Audience specifications](engine/participation.py), [projection](web/interact/program.js), [room tests](tests/test_rooms.py)
-
-Use [ZestSDK 0.11+](https://github.com/Pzhz2231/ZestSDK/blob/main/docs/audience.en.md) to build an optional `audience.page` package. With the two repositories side by side, run `PYTHONPATH=../ZestSDK python3 tools/build_preview.py --audience ../ZestSDK/harbor.zplug --output my-show.html`. Only the title, waiting and closing text, palette, alignment and font are used in this demo.
-
-This release ships library modules and examples. The full Studio application, device deployment services, AI features, hosted accounts and billing are outside its scope. The player expects same-origin media supplied by a host. The example uses a virtual clock and sends no hardware cues.
-
-[AGPL-3.0-only](LICENSE) covers this repository. [ZestSDK](https://github.com/Pzhz2231/ZestSDK/blob/main/LICENSE) retains its own Apache-2.0 license.
+The engine uses [AGPL-3.0-only](LICENSE). [ZestSDK](https://github.com/Pzhz2231/ZestSDK/blob/main/LICENSE) uses Apache-2.0. [Cover mark attribution](docs/brand/NOTICE.md)
