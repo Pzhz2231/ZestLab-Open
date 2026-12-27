@@ -45,6 +45,10 @@ python3 rehearse.py
 
 要改一场戏，先打开[《归港》总谱](examples/harbor.json)，修改其中一条分支下的场景名，再运行 `python3 rehearse.py`。还可以用 `python3 tools/build_preview.py --output harbor.html` 生成离线页面。生成器会保留已有文件。
 
+## 同一条时间轴上的 Cue
+
+一段声音可以跨过多个 Cue。导演等待期间声音继续播放，放行后可以调整音量，或在投票命中指定选项时淡出。参见 [Cue 数据结构与调度规则](docs/TimelineCues.md) 和 [可运行示例](tests/timeline_cues.mjs)。
+
 ## 一张选票如何改变演出
 
 [预演入口](rehearse.py)先校验总谱，再创建内存中的互动房间。房间公布结果后，[路线脚本](tools/trace.mjs)把选项交给调度器。调度器只需要总谱和结果，收不到个人选票。

@@ -45,6 +45,10 @@ The default run plays both routes. Each letter is a vote from one simulated seat
 
 Rename a scene inside one branch of the [Harbor score](examples/harbor.json) and run `python3 rehearse.py` again. Build a local copy of the browser demo with `python3 tools/build_preview.py --output harbor.html`. Choose a fresh filename for each build.
 
+## Timeline Cues
+
+Keep a clip playing through a director hold, change its level on GO and fade it after a ballot. See the [score format and timing rules](docs/TimelineCues.md) and [runnable example](tests/timeline_cues.mjs).
+
 ## Follow a vote through the engine
 
 The [rehearsal entry point](rehearse.py) validates the score and opens an in-memory room. After the room publishes its result, the [route script](tools/trace.mjs) passes the chosen option to the conductor. The individual votes stay in the room.

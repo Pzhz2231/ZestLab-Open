@@ -5,6 +5,7 @@ export class Conductor {
  constructor(graph,player,permit,paint){
   this.graph=graph;this.player=player;this.permit=permit;this.paint=paint
   this.bus=new Events();this.log=[];this.seen=new Set();this.auto=new Set()
+  this.markerLine=[];this.markerIndex=0;this.markerDelay=0
   this.phase='prepared';this.visit=0;this.turn=0;this.gates=[];this.local=new Set()
   this.variables=new Map();this.last={position:0,showPosition:0,active:[],held:[],completed:[],pausedClips:[]}
   this.pending=false;this.sequence=0;this.fifo=[];this.dirty=true
@@ -73,6 +74,7 @@ export class Conductor {
   }
   if(this.auto.has(step.id))throw Error('检测到自动回跳「'+step.name+'」，已安全停止')
   this.auto.add(step.id)
+  this.postMarkers=false;this.markerWait=null;this.markerLine=[];this.markerIndex=0;this.markerDelay=0
   this.step=step;this.turn++;this.gates=[];this.branch=null;this.override=null;this.manualExit=false
   this.base=this.last.showPosition;this.dirty=true
   if(step.type==='branch'){
@@ -108,8 +110,19 @@ export class Conductor {
   // Each producer owns its result for this visit. Consumers alone can inherit.
   for(const n of list)if(n.interaction)this.variables.delete(n.interaction.output||'互动结果')
   this.gates=list.map(n=>({n,state:'future'}))
+  if(this.step===this.scene&&list.some(n=>n.cue)){
+   this.markerLine=this.gates.filter(g=>g.n.cue).map(g=>({at:Math.round(rel(g.n).seconds*1000),g}))
+   for(const clip of clips(this.scene))if(this.graph.deferred?.has(clip.id))this.markerLine.push({at:clip.start,clip})
+   // At a tie all authored gates run before new track starts.
+   this.markerLine.sort((a,b)=>a.at-b.at)
+  }
   for(const g of this.gates){
+   if(g.n.cue)continue
    const r=rel(g.n),k=r.trigger
+   if(this.markerLine.length&&g.n.action==='director'&&!g.n.interaction&&effect(r)==='next'&&
+      (k==='flow'||k==='sceneStart'&&r.source===this.scene.id)){
+    g.afterMarkers=true;continue
+   }
    if(k==='manual'){this.send('waiting',g.n,'等待手动触发');continue}
    if(k==='flow'||k==='showStart'&&this.step.id===this.entryId||
       k==='sceneStart'&&this.scene?.id===r.source||
@@ -124,6 +137,77 @@ export class Conductor {
     const msg=k==='condition'?'本轮变量不符合「'+r.test+'」。停止后复位，重新填写变量。':
      k==='showStart'?'本轮已开演。若要随本场启动，请将来源设为「场景进入」。':'本轮未收到该来源。请停止并核对起点及前序路径。'
     this.block(g,msg)
+   }
+  }
+ }
+ // Media time advances while a Cue is waiting. Only future onsets and
+ // elapsed controls are shifted, never the playheads of active clips.
+ scoreTime(){
+  return this.markerWait?.at??Math.max(0,this.last.position-(this.markerDelay||0))
+ }
+ releaseMarker(g){
+  if(this.markerWait?.g!==g)return
+  this.markerDelay=Math.max(this.markerDelay,this.last.position-this.markerWait.at)
+  this.markerWait=null
+ }
+ skipMarker(g){
+  this.releaseMarker(g)
+  g.state='skipped';this.send('skip',g.n,'本轮条件不符合')
+  for(const a of g.n.cue.actions)if(a.op==='play')this.local.add('cut'+a.clipId)
+ }
+ tickMarkers(){
+  // A pending GO already advanced the index. On the next media frame the
+  // following point can share its timestamp, but it still needs that permit.
+  if(this.markerWait?.g.state==='waiting')return
+  while(this.markerIndex<this.markerLine.length){
+   const point=this.markerLine[this.markerIndex]
+   if(point.at>this.scoreTime())break
+   const {g,clip}=point
+   if(clip){
+    if(!this.local.has('cut'+clip.id)&&!this.player.fire(clip.id))throw Error('无法按 Cue 起播「'+clip.name+'」')
+    this.markerIndex++
+    continue
+   }
+   const n=g.n,test=this.graph.tests.get(n.id)
+   if(g.state==='waiting')break
+   if(test&&!this.variables.has(test.key)){
+    if(!this.gates.some(x=>x.n.interaction&&(x.n.interaction.output||'互动结果')===test.key))
+     throw Error('本轮没有收到「'+test.key+'」，请从对应的互动开始排练')
+    if(!this.markerWait){
+     this.markerWait=point;g.reason='等待互动结果「'+test.key+'」'
+     this.send('waiting',n,g.reason)
+    }
+    break
+   }
+   this.markerIndex++
+   if(test&&!test.test(this.variables)){this.skipMarker(g);continue}
+   if(test){g.reason='';this.send('condition',n)}
+   if(n.action==='director')this.markerWait=point
+   this.send('elapsed',n)
+   this.trigger(g)
+   if(this.markerWait)break
+  }
+ }
+ applyMarker(g){
+  this.releaseMarker(g)
+  for(const a of g.n.cue.actions){
+   const id=a.clipId,clip=this.graph.find(id)
+   if(this.local.has('cut'+id)||this.local.has('end'+id)&&!this.last.held.includes(id)){
+    this.send('skip',clip,'片段已结束');continue
+   }
+   if(a.op==='play'){
+    if(!this.player.fire(id))throw Error('无法起播「'+clip.name+'」')
+   }else if(a.op==='stop'){
+    if(this.player.cut(id)){
+     this.local.add('cut'+id);this.send('cut',clip)
+    }else this.send('skip',clip,'片段尚未播放')
+   }else{
+    const ok=a.op==='level'?this.player.cueLevel(id,a.level):this.player.cueFade(id,a.ms)
+    if(!ok)this.send('skip',clip,'片段尚未播放或已暂停、淡出')
+    else {
+     if(a.op==='fade')this.local.add('fade'+id)
+     this.send('action',clip,a.op==='level'?'音量 '+Math.round(a.level*100)+'%':'淡出 '+a.ms+' ms')
+    }
    }
   }
  }
@@ -152,6 +236,7 @@ export class Conductor {
   if(!this.gates.includes(g)||this.phase!=='running'||!['waiting','ready'].includes(g.state))return
   const n=g.n,r=rel(n),op=effect(r),target=this.graph.find(r.target)
   g.state='running';this.send('action',n,op)
+  if(op==='cue')this.applyMarker(g)
   if(op==='play'||op==='stopMedia'){
    if(!(op==='play'?this.player.fire(r.target):this.player.cut(r.target)))throw Error('「'+target.name+'」当前无法执行该动作')
    if(op==='stopMedia'){this.send('cut',target);this.local.add('cut'+r.target)}
@@ -164,6 +249,12 @@ export class Conductor {
   g.state='done';this.send('moduleEnd',n)
   this.dispatch('moduleEnd',n.id)
   if(op==='end'){this.halt('finished');return}
+  // A ballot can resolve a later Cue. Its implicit next must not terminate
+  // this scene before that Cue or a scheduled start has been processed.
+  if(op==='next'&&!redirected&&this.scene===this.step&&(this.markerWait||this.markerIndex<this.markerLine.length)){
+   this.postMarkers=true
+   return
+  }
   if(op==='enter'||op==='stopScene'||op==='next'&&!redirected&&
    (this.step.type==='control'||this.step.nodes.every(x=>effect(rel(x))!=='next'||['done','skipped'].includes(this.gates.find(y=>y.n===x)?.state)))){
    const turn=this.turn
@@ -212,7 +303,7 @@ export class Conductor {
    if(value!==undefined)vars.set(output,value)
    for(const other of this.gates){
     const t=this.graph.tests.get(other.n.id)
-    if(other.state==='future'&&t?.key===output)(t.test(vars)?matches:skipped).push(other)
+    if(!other.n.cue&&other.state==='future'&&t?.key===output)(t.test(vars)?matches:skipped).push(other)
    }
   }
   const exits=matches.filter(x=>['enter','end','stopScene','next'].includes(effect(rel(x.n))))
@@ -311,29 +402,37 @@ export class Conductor {
     for(const id of v.completed){
      const c=this.graph.find(id)
      if(!c||this.local.has('end'+id)||this.local.has('cut'+id))continue
+     if(v.faded?.includes(id)){this.local.add('cut'+id);this.send('cut',c,'淡出完成');continue}
      this.local.add('end'+id)
      if(c.kind!=='image')this.send(c.kind+'End',c)
      this.send('mediaEnd',c);this.dispatch('mediaEnd',id)
     }
    }
+   if(local&&this.markerLine?.length)this.tickMarkers()
    for(const g of this.gates){
+    if(g.n.cue)continue
     const r=rel(g.n)
     if(g.state==='future'&&r.trigger==='mediaEnd'&&this.local.has('cut'+r.source)){
      this.block(g,'来源片段已停止，无法收到自然完成事件。请停止后重新准备。')
     }
-    if(g.state==='future'&&r.trigger==='elapsed'&&(local?v.position:v.showPosition-this.base)>=r.seconds*1000){
+    const producer=local&&this.markerWait&&g.n.interaction&&
+     this.graph.tests.get(this.markerWait.g.n.id)?.key===(g.n.interaction.output||'互动结果')
+    if(g.state==='future'&&r.trigger==='elapsed'&&(!local||!this.markerWait||producer)&&(local?this.scoreTime():v.showPosition-this.base)>=Math.round(r.seconds*1000)){
      this.send('elapsed',g.n);this.schedule(g)
     }
    }
    if(!local)return
-   const list=clips(scene),finite=list.filter(c=>c.loop!=='scene'&&!this.graph.manual.has(c.id))
+   const list=clips(scene),finite=list.filter(c=>c.loop!=='scene'&&(!this.graph.manual.has(c.id)||this.graph.deferred?.has(c.id)||this.graph.cueStarts?.has(c.id)))
+   if(this.markerWait||this.markerIndex<this.markerLine.length)return
+   for(const g of this.gates)if(g.afterMarkers&&g.state==='future')this.schedule(g)
    const finished=c=>this.local.has('end'+c.id)||this.local.has('cut'+c.id)
    if(!this.ended&&finite.every(finished)&&(!list.length||finite.length||list.every(finished))){
     this.ended=true;this.send('sceneEnd',scene);this.dispatch('sceneEnd',scene.id)
    }
-   const hasExit=this.gates.some(g=>['next','enter','end','stopScene'].includes(effect(rel(g.n)))&&rel(g.n).trigger!=='failure')
+   const hasExit=this.gates.some(g=>!(this.postMarkers&&effect(rel(g.n))==='next'&&['done','skipped'].includes(g.state))&&['next','enter','end','stopScene'].includes(effect(rel(g.n)))&&rel(g.n).trigger!=='failure')
    if(hasExit||this.gates.some(g=>!['done','skipped'].includes(g.state)&&rel(g.n).trigger!=='failure'))return
-   if(!list.length||list.some(c=>c.loop==='scene'&&!finished(c))){
+   if(list.some(c=>this.local.has('fade'+c.id)&&!finished(c)))return
+   if(!list.length&&!this.postMarkers||list.some(c=>c.loop==='scene'&&!finished(c))){
     if(!this.manualExit){this.manualExit=true;this.dirty=true}
     return
    }

@@ -9,14 +9,21 @@ export function hasInput(variables,key){
 export async function walk(g, vars, supplied, choices, enqueue, planner=null, ballots=null){
  let pos=0,show=0,starts=new Map(),cut=new Set(),active=[],frames=0
  const actions=[], picked={},transitions=[],waiting=new WeakMap()
+ let changes=0
+ const fades=new Map()
  const player={
   enter(i,leave={}){
    if(Object.keys(leave).length)transitions.push({show,leave})
-   pos=0; starts=new Map();cut.clear();active=[]
+   pos=0; starts=new Map();cut.clear();fades.clear();active=[]
    for(const x of clips(g.tree.scenes[i]||{}))if(!g.manual.has(x.id))starts.set(x.id,x.start)
    return true
-  },stop(){},fire(id){if(starts.has(id))return false;starts.set(id,pos);return true},
-  cut(id){if(!active.includes(id))return false;cut.add(id);return true}
+  },stop(){},fire(id){if(starts.has(id))return false;starts.set(id,pos);changes++;return true},
+  cut(id){if(!starts.has(id)||cut.has(id))return false;cut.add(id);changes++;return true},
+  cueLevel(id){return active.includes(id)&&!fades.has(id)},
+  cueFade(id,ms){
+   if(!active.includes(id)||fades.has(id))return false
+   fades.set(id,pos+ms);changes++;return true
+  }
  }
  const c=new Conductor(g,player,async()=>({simulation:true}),()=>{})
  const recorded=new Map()
@@ -28,12 +35,17 @@ export async function walk(g, vars, supplied, choices, enqueue, planner=null, ba
  c.start(null,vars)
  let reason=''
  while(!c.terminal&&++frames<=2048){
-  const k=c.turn,entering=c.entering
+  const k=c.turn,entering=c.entering,serial=changes
   let delta=Infinity
-  const completed=[],held=[];active=[]
+  const completed=[],held=[],faded=[];active=[]
   for(const [id,start] of starts){
    const x=g.find(id)
    if(cut.has(id))continue
+   if(fades.has(id)){
+    const left=fades.get(id)-pos
+    if(left<=0){completed.push(id);faded.push(id);continue}
+    delta=Math.min(delta,left)
+   }
    if(pos<start)delta=Math.min(delta,start-pos)
    else if(x.loop!=='scene'&&pos>=start+x.length){
     completed.push(id);if(x.hold)held.push(id)
@@ -42,8 +54,10 @@ export async function walk(g, vars, supplied, choices, enqueue, planner=null, ba
     if(x.loop!=='scene')delta=Math.min(delta,start+x.length-pos)
    }
   }
-  c.frame({index:c.index,state:'playing',position:pos,showPosition:show,active,held,completed,pausedClips:[]})
-  if(c.terminal||c.turn!==k||entering)continue
+  c.frame({index:c.index,state:'playing',position:pos,showPosition:show,active,held,completed,faded,pausedClips:[]})
+  if(c.terminal||c.turn!==k||entering||serial!==changes)continue
+  const marker=c.markerLine?.[c.markerIndex]
+  if(marker&&!c.markerWait)delta=Math.min(delta,Math.max(0,marker.at-c.scoreTime()))
   if(c.branch){
    const b=c.branch
    const selected=planner?planner.choose(b,b.arms.map(a=>({value:a.id,label:a.name})),c):choices[b.id]
@@ -65,8 +79,8 @@ export async function walk(g, vars, supplied, choices, enqueue, planner=null, ba
    if(show<waiting.get(gate)){
     for(const pending of c.gates){
      const r=rel(pending.n)
-     if(pending.state==='future'&&r.trigger==='elapsed'){
-      const delay=Math.ceil(r.seconds*1000)-(c.step===c.scene?pos:show-c.base)
+     if(!c.markerWait&&!pending.n.cue&&pending.state==='future'&&r.trigger==='elapsed'){
+      const delay=Math.ceil(r.seconds*1000)-(c.step===c.scene?c.scoreTime():show-c.base)
       if(delay>0)delta=Math.min(delta,delay)
      }
     }
@@ -103,11 +117,11 @@ export async function walk(g, vars, supplied, choices, enqueue, planner=null, ba
   }
   for(const gate of c.gates){
    const r=rel(gate.n)
-   if(gate.state==='future'&&r.trigger==='elapsed')
-    delta=Math.min(delta,Math.ceil(r.seconds*1000)-(c.step===c.scene?pos:show-c.base))
+   if(!c.markerWait&&!gate.n.cue&&gate.state==='future'&&r.trigger==='elapsed')
+    delta=Math.min(delta,Math.ceil(r.seconds*1000)-(c.step===c.scene?c.scoreTime():show-c.base))
   }
   if(!Number.isFinite(delta)||delta<=0){
-   reason=c.gates.find(g=>g.state==='blocked')?.reason||'没有后续可达事件，请检查等待与循环关系';break
+   reason=c.markerWait?.g.reason||c.gates.find(g=>g.state==='blocked')?.reason||'没有后续可达事件，请检查等待与循环关系';break
   }
   pos+=delta;show+=delta
  }

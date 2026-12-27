@@ -7,6 +7,7 @@
 
 #ticket{padding:18px 22px;border-radius:12px;margin:0 0 24px;overflow-wrap:anywhere}
 #ticket p{margin:6px 0 0;line-height:1.65}footer a{color:inherit;text-underline-offset:3px}
+#state[data-error=true]{color:#aa3422}#note,.line h2,.trail b,.rows span{overflow-wrap:anywhere}
 </style>
 <main><header><b>ZestLab <i>Open</i></b><small>离线示例　/　01</small></header>
 <div class="panel"><div class="stage" data-vote="">
@@ -38,36 +39,55 @@ if(audiencePage){
  ticket.querySelector('strong').style.color=p.accent;
  ticket.hidden=false;
 }
-let request=0;
-async function showChoice(choice=''){
- const stamp=++request;
- const g=prepare(harbor);
- const first=await traceRoute(g);
- const events=[];
- const record=e=>events.push(e);
- const route=await traceRoute(g,choice?[{id:first.pending.id,visit:first.pending.visit,value:choice}]:[],{record});
- if(request!==stamp)return;
+function renderRoute(g,route,events,choice='',error=''){
+ // Only a completed route can light up the stage or show the farewell.
+ if(error)choice='';
  document.querySelectorAll('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===choice)));
  q('.stage').dataset.vote=choice;
  if(audiencePage){
   q('#ticket strong').textContent=audiencePage.title+' · '+(choice?'谢幕':'候场');
   q('#ticket p').textContent=choice?audiencePage.farewell:audiencePage.welcome;
  }
- q('#title').textContent=choice?'模拟投票 '+choice+'　·　'+route.taken[0].label:'等待观众选择';
- q('#state').textContent=route.pending?'已停在投票节点':route.phase==='finished'?'预演完成　/　'+(route.show/1000).toFixed(2)+' 秒（虚拟）':'预演中止';
+ q('#title').textContent=error?'请检查总谱':choice?'模拟投票 '+choice+'　·　'+route.taken[0].label:'等待观众选择';
+ q('#state').dataset.error=String(!!error);
+ q('#state').textContent=error?'预演中止':choice?'预演完成　/　'+(route.show/1000).toFixed(2)+' 秒（虚拟）':'已停在投票节点';
  const trail=q('#route');trail.replaceChildren();
  route.steps.forEach((s,i)=>{
   const b=document.createElement('b'),small=document.createElement('span');small.textContent=s.label.split(' · ')[0];
   const t=document.createElement(i===1?'strong':'b');t.textContent=g.find(s.id).name;
   b.append(small,t);if(i){let a=document.createElement('span');a.className='arrow';a.textContent='→';trail.append(a)}trail.append(b);
  });
- q('#note').textContent=choice?'条件「灯光 == '+choice+'」选中当前路径。两条路径在「归港」汇合，最后一次导演确认结束预演。':'雾起，小船离岸。请投出模拟的一票，预演会保留这次选择经过的场景与导演确认。';
+ q('#note').textContent=error||(choice?'条件「灯光 == '+choice+'」选中当前路径。两条路径在「归港」汇合，最后一次导演确认结束预演。':'雾起，小船离岸。请投出模拟的一票，预演会保留这次选择经过的场景与导演确认。');
  q('#sum').textContent='查看关键事件（'+events.length+'）';
  const rows=q('#rows');rows.replaceChildren();
  for(const e of events){
   const div=document.createElement('div');
   for(const [tag,txt] of [['code',(e.show/1000).toFixed(2)+'s'],['b',signals[e.kind]||e.kind],['span',e.name]]){let n=document.createElement(tag);n.textContent=txt;div.append(n)}
   rows.append(div)
+ }
+}
+let request=0;
+async function showChoice(choice=''){
+ const stamp=++request;
+ try{
+  const g=prepare(harbor),events=[];
+  const record=e=>events.push(e);
+  const first=await traceRoute(g,[],{record});
+  if(stamp!==request)return;
+  if(first.reason||first.pending?.kind!=='投票')
+   return renderRoute(g,first,events,'',first.reason||'没有找到可用的投票节点。');
+  if(!choice)return renderRoute(g,first,events);
+  const {id,visit,options}=first.pending;
+  if(!options.some(o=>o.value===choice))
+   return renderRoute(g,first,events,'','投票选项已变化，请核对选项后重新选择。');
+  events.length=0;
+  const route=await traceRoute(g,[{id,visit,value:choice}],{record});
+  if(stamp!==request)return;
+  const complete=route.phase==='finished'&&!route.pending&&route.taken[0]?.value===choice;
+  renderRoute(g,route,events,choice,route.reason||(!complete?'这条路线尚未完成，请检查后续节点。':''));
+ }catch(err){
+  if(stamp!==request)return;
+  renderRoute(null,{steps:[]},[],'',err?.message||'无法读取总谱，请核对工程后重试。');
  }
 }
 document.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>showChoice(b.dataset.choice));

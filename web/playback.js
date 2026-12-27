@@ -718,7 +718,7 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
     if(job?.show&&state!=='loading'){
       const sh=job.show
       return {state,clockGap:sh.clockGap||0,position:position/MS,showPosition:sh.sample/MS,index:sh.index,serial:sh.serial,
-        active:[...sh.active],held:[...sh.held],pausedClips:[...sh.local],completed:[...sh.completed],
+        active:[...sh.active],held:[...sh.held],pausedClips:[...sh.local],completed:[...sh.completed],faded:[...sh.faded],
         level:Math.max(...levels),levels:[...levels],...(message?{message}:{})}
     }
     const show=model&&['playing','paused','ended'].includes(state)
@@ -877,7 +877,7 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
     }catch(err){model=null;emit('error',err.message);return false}
     const abort=new AbortController()
     const show={plans:compiled,index:-1,sample:0,serial:0,active:[],held:[],local:[],
-      completed:new Set(),entries:new Map(),callbacks:0,paused:false,ready:false}
+      completed:new Set(),faded:new Set(),entries:new Map(),callbacks:0,paused:false,ready:false}
     const r=job={model,show,log,abort,signal:abort.signal,serial:ticket,from:0,play:true,
       width:canvas.width,height:canvas.height,padded:new Map(),buffers:new Map(),media:new Map(),
       nodes:[],fail:e=>fail(r,e)}
@@ -975,6 +975,39 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
       item.source=null;item.audioDone=true
     })
     if(!item.source)item.audioDone=true
+    else if(item.fadeEnd)fadeSource(r,item,from)
+  }
+  // Automation is visit-local. Keep the clip envelope, transport, and the
+  // original buffer source intact when a Cue changes a running fader.
+  function fadeSource(r,item,at){
+    const {source,fadeStart,fadeEnd,fadeLevel}=item
+    const gain=source.fader.gain,start=(r.origin+at)/HZ,end=(r.origin+fadeEnd)/HZ
+    gain.cancelScheduledValues(start)
+    gain.setValueAtTime(fadeLevel*(fadeEnd-at)/(fadeEnd-fadeStart),start)
+    gain.linearRampToValueAtTime(0,end)
+    source.node.stop(end)
+  }
+  function cueAudio(id,value,fade){
+    const r=job,sh=r?.show,item=sh?.entries.get(id)
+    if(!sh?.ready||sh.pending||sh.paused||!item?.source||item.carried||item.done||
+        item.local!==null||item.fadeEnd||item.c.kind!=='audio')return false
+    if(fade?(!Number.isInteger(value)||value<1||value>60000):(!Number.isFinite(value)||value<0||value>2))return false
+    const at=Math.max(clock(r),sh.resumeFrom||0)
+    if(!present(item.c,at)||at<item.resumeAt)return false
+    try{
+      const gain=item.source.fader.gain
+      if(fade){
+        item.fadeStart=at;item.fadeEnd=Math.min(item.c.end,at+time(value))
+        item.fadeLevel=gain.value
+        fadeSource(r,item,at)
+        event(r,'cue-fade',{id,at,end:item.fadeEnd})
+      }else{
+        item.c.level=item.c.suppressed?0:value
+        gain.setTargetAtTime(item.c.level,(r.origin+at)/HZ,.004)
+        event(r,'cue-level',{id,at,level:item.c.level})
+      }
+      return true
+    }catch(e){fail(r,e);return false}
   }
   function insertShowClip(r,base,start,from=0,local=null,primed=false){
     const sh=r.show,c={...base,startSample:start,end:base.loop==='scene'?Infinity:start+base.durationSamples}
@@ -1011,16 +1044,13 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
     const action=typeof choice==='string'?choice:choice?.action
     if(!restarting&&!item.carried&&item.local===null&&c.startSample<at){
       if(c.kind==='audio'&&at<c.end&&item.source){
-        if(action==='continue'){
+        if(action==='continue'||action==='fade'&&item.fadeEnd){
           item.carried=true;event(r,'carry',{id:c.id,at});return
         }
         if(action==='fade'&&Number.isFinite(choice.durationMs)&&choice.durationMs>0){
           const end=Math.min(c.end,at+time(choice.durationMs))
-          const control=item.source.fader.gain
-          control.setValueAtTime(c.level??1,(r.origin+at)/HZ)
-          control.linearRampToValueAtTime(0,(r.origin+end)/HZ)
-          item.source.node.stop((r.origin+end)/HZ)
-          item.carried=true;item.fadeStart=at;item.fadeEnd=end
+          item.carried=true;item.fadeStart=at;item.fadeEnd=end;item.fadeLevel=c.level??1
+          fadeSource(r,item,at)
           event(r,'fade',{id:c.id,at,end});return
         }
       }
@@ -1110,7 +1140,7 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
       const choices=exitChoices instanceof Map?exitChoices:new Map(Object.entries(exitChoices||{}))
       for(const item of [...sh.entries.values()])exitShowClip(r,item,choices.get(item.c.id),at,repeats.has(item.c.id))
       sh.start=at-(saved?.offset||0);sh.index=index;sh.serial++;sh.pending=true
-      sh.completed.clear();sh.active=[];sh.held=[];sh.local=[]
+      sh.completed.clear();sh.faded.clear();sh.active=[];sh.held=[];sh.local=[]
       for(const [i,base] of incoming.cues.entries())if(!base.manual){
         const adj=saved?.shifts.get(i)
         if(adj?.delay===-1)continue
@@ -1148,7 +1178,7 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
       }
       if(item.carried||item.done||item.finalizing)return false
       if(action==='pause'){
-        if(item.local!==null||!present(c,p))return false
+        if(item.local!==null||!present(c,p)||p>=item.fadeEnd)return false
         item.local=p
         haltSource(r,item,p)
         if(c.kind==='video')freeze(r,item.m)
@@ -1158,6 +1188,7 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
       if(action==='resume'&&item.local!==null){
         const at=boundary(r),delta=at-item.local
         c.startSample+=delta;c.end+=delta;item.local=null
+        if(item.fadeEnd){item.fadeStart+=delta;item.fadeEnd+=delta}
         item.resumeAt=at
         activateSound(r,item,at)
         event(r,'resume-clip',{id,at,delta})
@@ -1200,12 +1231,6 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
         if(!item.restart)continue
         item.restart=false
         activateSound(r,item,at)
-        if(item.source&&item.fadeEnd){
-          const f=item.source.fader.gain,end=(r.origin+item.fadeEnd)/HZ
-          f.setValueAtTime((item.c.level??1)*(item.fadeEnd-at)/(item.fadeEnd-item.fadeStart),device/HZ)
-          f.linearRampToValueAtTime(0,end)
-          item.source.node.stop(end)
-        }
       }
       sh.paused=false;sh.resumeFrom=at
       event(r,'resume-show',{at,device})
@@ -1266,6 +1291,7 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
           if(item.audioDone&&item.videoDone){
             item.done=true
             if(!item.carried){
+              if(item.fadeEnd)sh.faded.add(c.id)
               sh.completed.add(c.id)
               event(r,'completed',{id:c.id,at:p,index:sh.index,serial:sh.serial})
             }else event(r,'carry-ended',{id:c.id,at:p})
@@ -1353,7 +1379,7 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
     }
     if(job?.ac){
       for(const {c,fader} of job.nodes)
-        fader.gain.setTargetAtTime(c.level,job.ac.currentTime,.004)
+        if(!job.show?.entries.get(c.id)?.fadeEnd)fader.gain.setTargetAtTime(c.level,job.ac.currentTime,.004)
     }
   }
   function setVolume(value){
@@ -1440,6 +1466,7 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
       }
     },
     status,prepareShow,preparation,prime,checkpoint,enter,fire:id=>commandClip(id,'fire'),cut:id=>commandClip(id,'cut'),
+    cueLevel:(id,level)=>cueAudio(id,level,false),cueFade:(id,ms)=>cueAudio(id,ms,true),
     pauseClip:id=>commandClip(id,'pause'),resumeClip:id=>commandClip(id,'resume'),
     resume:()=>job?.show?resumeShow(job):state==='paused'?run(null,position/MS,true):Promise.resolve(),
     seek:ms=>job?.show?Promise.resolve(false):run(null,ms,!!job?.play)})

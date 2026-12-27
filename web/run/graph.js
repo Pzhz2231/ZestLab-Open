@@ -63,7 +63,7 @@ export function prepare(document){
  }
  walk(root.nodes)
  const find=id=>tree.get(id)||media.get(id)
- const links=new Map(),autojump=new Map()
+ const links=new Map(),autojump=new Map(),deferred=new Set(),cueStarts=new Set()
  for(const {n,parent} of tree.map.values()){
   if(n.type!=='control')continue
   const r=rel(n),doWhat=effect(r)
@@ -72,6 +72,29 @@ export function prepare(document){
   if(r.source&&!find(r.source))bad('找不到事件来源')
   if(r.trigger==='condition'){
    const t=condition(r.test);keys.add(t.key);tests.set(n.id,t)
+  }
+  if(n.cue||doWhat==='cue'){
+   if(parent.type!=='scene'||!n.cue||doWhat!=='cue'||r.trigger!=='elapsed'||!Number.isFinite(r.seconds)||
+     r.seconds<0||r.seconds>86400||r.target!=='next'||n.interaction||!['event','director'].includes(n.action)||
+     !Array.isArray(n.cue.actions)||n.cue.actions.length>64||typeof n.cue.test!=='string')bad('Cue 设置不完整')
+   if(n.cue.test){
+    if(n.action!=='event')bad('条件 Cue 不能同时等待导演')
+    const t=condition(n.cue.test);keys.add(t.key);tests.set(n.id,t)
+   }
+   const targets=new Set(),local=new Map(clips(parent).map(c=>[c.id,c]))
+   for(const a of n.cue.actions){
+    const clip=local.get(a?.clipId)
+    if(!clip||targets.has(a.clipId))bad('请检查重复或已移除的目标片段')
+    targets.add(a.clipId)
+    if(a.op==='play'){
+     if(cueStarts.has(a.clipId))bad('同一片段只能指定一个起播点')
+     cueStarts.add(a.clipId)
+    }else if(a.op==='level'){
+     if(clip.kind!=='audio'||!Number.isFinite(a.level)||a.level<0||a.level>2)bad('音量设置无效')
+    }else if(a.op==='fade'){
+     if(clip.kind!=='audio'||!Number.isInteger(a.ms)||a.ms<1||a.ms>60000)bad('淡出时长无效')
+    }else if(a.op!=='stop')bad('未知的 Cue 动作')
+   }
   }
   if(r.trigger==='failure'&&(doWhat!=='end'||n.action!=='event'))bad('失败处理只允许安全结束')
   if(r.trigger==='mediaEnd'&&media.get(r.source)?.loop==='scene')bad('持续循环的片段没有自然终点')
@@ -87,12 +110,31 @@ export function prepare(document){
    autojump.set(parent.type==='scene'?parent.id:n.id,r.target)
   }
  }
+ for(const id of cueStarts){
+  if(manual.has(id))throw Error('「'+find(id).name+'」已由其他控制起播，请只保留一个起播点')
+  manual.add(id)
+ }
+ // Starts at or beyond a hold must not be submitted to the audio clock
+ // until the director releases it. Already playing sources keep their clock.
  for(const scene of tree.scenes){
-  const writes=new Set()
+  const firstHold=scene.nodes.reduce((at,n)=>n.cue&&(n.action==='director'||n.cue.test)?
+   Math.min(at,Math.round(rel(n).seconds*1000)):at,Infinity)
+  for(const c of clips(scene))if(c.start>=firstHold&&!manual.has(c.id)){
+   deferred.add(c.id);manual.add(c.id)
+  }
+  const writes=new Map()
   for(const n of scene.nodes)if(n.interaction){
    const key=n.interaction.output||'互动结果'
    if(keys.has(key)&&writes.has(key))throw Error('「'+scene.name+'」有多项互动写入「'+key+'」，请分别命名结果变量')
-   writes.add(key)
+   writes.set(key,n)
+  }
+  // An awaited ballot must be able to open before the score clock stops.
+  for(const n of scene.nodes)if(n.cue?.test){
+   const producer=writes.get(tests.get(n.id).key)
+   if(!producer)continue
+   const r=rel(producer)
+   if(r.trigger==='sceneEnd'||r.trigger==='elapsed'&&Math.round(r.seconds*1000)>Math.round(rel(n).seconds*1000))
+    throw Error('请把「'+producer.name+'」安排在条件 Cue「'+n.name+'」之前或同一时刻')
   }
  }
  const outputs=new Set([...tree.map.values()].flatMap(({n})=>n.interaction?[n.interaction.output||'互动结果']:[]))
@@ -133,5 +175,5 @@ export function prepare(document){
   }
   return list.sort((a,b)=>siblings.indexOf(a)-siblings.indexOf(b))
  }
- return {doc,tree,next,ordered,find,keys,outputs,tests,manual,media,destinations,first:root.nodes[0]}
+ return {doc,tree,next,ordered,find,keys,outputs,tests,manual,deferred,cueStarts,media,destinations,first:root.nodes[0]}
 }

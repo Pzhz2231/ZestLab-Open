@@ -28,13 +28,17 @@ export function cloneNode(n){
   for(const clip of t.clips){ids.set(clip.id,uuid());clip.id=ids.get(clip.id)}
  }
  for(const scene of subtree(fresh))if(scene.leave)scene.leave=Object.fromEntries(Object.entries(scene.leave).map(([k,v])=>[ids.get(k),v]))
- for(const el of subtree(fresh))for(const key of ['source','target'])if(ids.has(el.relation?.[key]))el.relation[key]=ids.get(el.relation[key])
+ for(const el of subtree(fresh)){
+  for(const key of ['source','target'])if(ids.has(el.relation?.[key]))el.relation[key]=ids.get(el.relation[key])
+  for(const action of el.cue?.actions||[])if(ids.has(action.clipId))action.clipId=ids.get(action.clipId)
+ }
  fresh.name=[...fresh.name].slice(0,90).join('')+' · 副本'
  return fresh
 }
 export function relocate(tree,id,parent,at){
  const obj=tree.get(id),dest=tree.get(parent),old=tree.parent(id)
  if(!obj||!dest?.nodes||!old||subtree(obj).includes(dest))throw Error('不能移入自身层级')
+ if(obj.cue&&old!==dest)throw Error('Cue 绑定了本场时间轴，请在本场内移动。')
  const list=children(old),i=list.indexOf(obj)
  if(old===dest&&i<at)at--
  list.splice(i,1);dest.nodes.splice(at,0,obj)
