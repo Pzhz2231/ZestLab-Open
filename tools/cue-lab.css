@@ -53,7 +53,17 @@ canvas{position:absolute;width:100%;height:100%;inset:0;z-index:-2}
 .meters span,.silent{font-size:.85rem;color:#bfcee0}
 .meters time{display:block;font:500 clamp(1.25rem,1.65vw,1.7rem)/1.6 var(--mono);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 #mediaTime{color:var(--mint)}
-.silent{position:absolute;right:1.5rem;top:1.5rem}
+.silent{position:absolute;right:1.4rem;top:1.25rem;display:flex;align-items:center;gap:.9rem}
+#project{
+ display:inline-flex;align-items:center;gap:.48rem;padding:.42rem .76rem;
+ border:1px solid #92c3ec50;background:#0a1f33bf;color:#d9efff;
+ font-size:.94rem;line-height:1;border-radius:.76rem;min-height:2.4rem
+}
+#project svg{width:1.25rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+#project:hover:enabled{color:#fff;background:#173551;border-color:#92c3ecaa}
+#project[aria-pressed=true]{color:var(--mint);background:#0b3535df;border-color:#8fe4da8c}
+@media(max-width:1080px){.silent{flex-direction:column-reverse;align-items:flex-end;gap:.38rem}}
+@media(max-width:380px){#project span{display:none}.silent{font-size:0}}
 .state{position:absolute;display:grid;bottom:1.35rem;left:1.58rem;right:1.58rem;gap:.3rem}
 #phase{font-weight:540;font-size:.88rem;color:var(--blue)}
 #caption{font-size:clamp(1.25rem,1.7vw,1.8rem);font-weight:560}

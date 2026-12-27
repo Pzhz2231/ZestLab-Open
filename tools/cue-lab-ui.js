@@ -30,14 +30,16 @@ let saved=clean()
 const running=()=>session&&!session.run.terminal
 const percentage=ms=>100*Math.min(1,Math.max(0,ms/extent))+'%'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-const canvas=q('canvas'),ctx=canvas.getContext('2d')
+const canvas=q('canvas')
+const projection=labOutput(q('#project'),drawSea,report)
 
 // The procedural sea is an indicator of the virtual media clock. Nothing
 // on this page can acquire a device, play a sound or start a Live session.
-function drawSea(ms,volume,lit){
- const ratio=Math.min(devicePixelRatio||1,2)
+function drawSea(ms,volume,lit,canvas){
  const w=canvas.clientWidth,h=canvas.clientHeight
  if(!w||!h)return
+ const ctx=canvas.getContext('2d')
+ const ratio=Math.min(canvas.ownerDocument.defaultView.devicePixelRatio||1,2,2560/w,1600/h)
  if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
   canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)
  }
@@ -220,7 +222,10 @@ function paint(force=false){
  }
  if(force||position-drawAt>=32||!live||paused||position<drawAt||!drawAt){
   drawAt=position
-  drawSea(on('sea')?position:0,volume,on('light'))
+  const display=[on('sea')?position:0,volume,on('light')]
+  drawSea(...display,canvas)
+  if(run?.terminal)projection.close()
+  projection.update(...display)
  }
 }
 function paintLog(){
@@ -242,7 +247,7 @@ function animate(now){
  if(running()&&session.run.phase==='running')frameId=requestAnimationFrame(animate)
 }
 function fail(error){
- clearRun();paint(true);report(error.message,true)
+ projection.close();clearRun();paint(true);report(error.message,true)
 }
 q('#play').onclick=async e=>{
  if(e.detail>1||q('#play').disabled)return
@@ -274,7 +279,7 @@ function togglePause(){
 }
 q('#pause').onclick=togglePause
 q('#stop').onclick=()=>{
- clearRun();paint(true);q('#play').focus({preventScroll:true})
+ projection.close();clearRun();paint(true);q('#play').focus({preventScroll:true})
  q('#log ol').replaceChildren(part('li','试排已停止。'))
 }
 document.addEventListener('visibilitychange',()=>{

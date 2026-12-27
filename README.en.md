@@ -13,7 +13,9 @@
 
 ## Rehearse a sound bed across five Cues
 
-[Download the offline Cue Lab](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.4.0/cue-lab.html) and open it in a desktop browser. Press **开始试排** to start. At 2.2 seconds, wait before pressing GO. The Cue clock stops while the media clock keeps running. Release GO to light the lighthouse on route A. Try route B to raise the sea level to 85%.
+[Download the offline Cue Lab](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.5.0/cue-lab.html) and open it in a desktop browser. Press **开始试排** to start. At 2.2 seconds, wait before pressing GO. The Cue clock stops while the media clock keeps running. Release GO to light the lighthouse on route A. Try route B to raise the sea level to 85%.
+
+Click **分屏** to open a second window showing just the sea and lighthouse. Move it to a second display and press **F** or double-click to switch fullscreen. Choose **收回** to close it while rehearsal continues.
 
 After GO, expand the wait time under the Cue to see if the sea kept playing. On the next run, pause before GO and check that the pause is excluded from the wait.
 
@@ -73,7 +75,7 @@ The [rehearsal entry point](rehearse.py) validates the score and opens an in-mem
 | Handle cues, jumps and recovery | [Conductor](web/run/conductor.js) · [Restart plan](web/run/restart-plan.js) |
 | Synchronize timecode and play media | [LTC / MTC](web/run/smpte.js) · [Player](web/playback.js) · [Program output](web/run/program-output.js) |
 
-[Version 0.4.0](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.4.0) ships engine modules and offline examples. The full Studio app, device deployment, AI features, hosted accounts and billing are maintained separately. The player expects same-origin media from a host. Test your hardware separately before a live show.
+[Version 0.5.0](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.5.0) ships engine modules and offline examples. The full Studio app, device deployment, AI features, hosted accounts and billing are maintained separately. The player expects same-origin media from a host. Test your hardware separately before a live show.
 
 ## Welcome the audience
 

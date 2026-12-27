@@ -1,8 +1,17 @@
 # Offline Cue Lab
 
-[中文](CueLab.md) · [Download the standalone page](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.4.0/cue-lab.html)
+[中文](CueLab.md) · [Download the standalone page](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.5.0/cue-lab.html)
 
 Open `cue-lab.html` in a recent desktop browser. The page simulates two clips, sea and lighthouse, with a silent player. It never connects to audio, lighting or audience devices.
+
+## Stage window
+
+1. Click **分屏** in the upper right of the stage and move the new window to your second display. If the browser blocks popups, you can still rehearse in the main window.
+2. The stage requests fullscreen where supported. Press **F**, double-click the stage or move the pointer and use the lower-right button to toggle fullscreen.
+3. Operate GO and pause from the main window. Both views follow one rehearsal clock. The second window draws only the sea and lighthouse. The title, Cue list, clocks and log stay with the operator.
+4. Click **收回** to close just the stage. Reopen it during rehearsal to see the current state. Stopping, finishing or leaving the main window clears the projection.
+
+The [window module](../web/run/output-window.js) handles fullscreen and cleanup. The [offline adapter](../tools/cue-lab-output.js) passes only time, volume and light state to the renderer. These are local browser windows without remote show control.
 
 ## Run the first hold
 
@@ -50,4 +59,6 @@ The [index](../web/scene/cue-search.js) groups times, conditions and clip refere
 ```sh
 python3 tests/browser_cue_lab.py cue-lab.html --engine chromium
 python3 tests/browser_cue_lab.py cue-lab.html --engine webkit
+python3 tests/browser_output.py cue-lab.html --engine chromium
+python3 tests/browser_output.py cue-lab.html --engine webkit
 ```

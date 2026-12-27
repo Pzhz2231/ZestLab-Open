@@ -713,7 +713,13 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
     if(changed)layerRevision++
     outputRevision++;job?.show?.mirrors?.clear()
   })
-  let cleanup=Promise.resolve()
+  let cleanup=Promise.resolve(),armedClock
+  // The Live execution window owns the user's audio activation. Hold the
+  // actual 48 kHz context until GO, without creating any sources or cues.
+  function armAudio(clock){
+    demand(!disposed&&!job&&!armedClock&&clock.state==='running'&&clock.sampleRate===HZ,'音频未就绪，请重新启用')
+    armedClock=clock
+  }
   function view(){
     if(job?.show&&state!=='loading'){
       const sh=job.show
@@ -892,7 +898,8 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
         const hint=current?.id&&describeCue(current.id,current.kind)
         fail(r,Error('排练素材准备超时'+(hint?' · 仍在读取 '+hint:'')+'，请检查媒体后重试'))
       },45000)
-      r.ac=new AudioContext({sampleRate:HZ});log.resources.contexts++
+      r.ac=armedClock||new AudioContext({sampleRate:HZ})
+      armedClock=null;log.resources.contexts++
       await Promise.all([old,prepareAudio(r,volume,audio),prepareVisuals(r,visuals)])
       if(job!==r)return false
       clearTimeout(r.timeout)
@@ -1395,6 +1402,10 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
   function dispose(){
     if(disposed)return cleanup
     disposed=true;removeEventListener('pagehide',stop)
+    if(armedClock){
+      const pending=armedClock;armedClock=null
+      cleanup=Promise.all([cleanup,pending.close().catch(()=>{})]).then(()=>{})
+    }
     return stop()
   }
   addEventListener('pagehide',stop)
@@ -1470,7 +1481,7 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
         pcmBytes:sh.decodedBytes,media:log.resources.media,sources:log.resources.sources
       }
     },
-    status,prepareShow,preparation,prime,checkpoint,enter,fire:id=>commandClip(id,'fire'),cut:id=>commandClip(id,'cut'),
+    status,armAudio,prepareShow,preparation,prime,checkpoint,enter,fire:id=>commandClip(id,'fire'),cut:id=>commandClip(id,'cut'),
     cueLevel:(id,level)=>cueAudio(id,level,false),cueFade:(id,ms)=>cueAudio(id,ms,true),
     pauseClip:id=>commandClip(id,'pause'),resumeClip:id=>commandClip(id,'resume'),
     resume:()=>job?.show?resumeShow(job):state==='paused'?run(null,position/MS,true):Promise.resolve(),

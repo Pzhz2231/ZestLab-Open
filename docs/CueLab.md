@@ -1,8 +1,17 @@
 # 离线 Cue 排练台
 
-[English](CueLab.en.md) · [下载单文件](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.4.0/cue-lab.html)
+[English](CueLab.en.md) · [下载单文件](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.5.0/cue-lab.html)
 
 用近期桌面浏览器打开 `cue-lab.html`。整场在浏览器内静音模拟。波纹和灯塔表示两个片段的状态，页面不会连接音响、灯控或观众房间。
+
+## 独立舞台
+
+1. 点海面右上角的「分屏」，把新窗口拖到第二块显示器。浏览器可能要求允许弹窗。被拦截时可以继续在主窗试排。
+2. 独立舞台会尝试全屏。按 **F**、双击画面或移动鼠标点右下角的按钮，都能切换全屏。浏览器允许的全屏方式因设备而异。
+3. 主窗继续编排和放行。两边共用一个排练时钟，分屏只绘制海面和灯塔。工程名、Cue 列表、时钟和执行记录留在主窗。
+4. 「收回」只关闭分屏，之后可以再次打开。停止、试排结束或离开主窗时会撤下舞台。
+
+[分屏窗口](../web/run/output-window.js)负责全屏和清屏。[离线适配](../tools/cue-lab-output.js)只传入媒体时间、音量和灯塔状态。分屏使用本机窗口，不能远程接管演出。
 
 ## 从第一次 GO 开始
 
@@ -50,4 +59,6 @@ node --test tests/cue_plan.mjs tests/cue_search.mjs tests/cue_lab.mjs
 ```sh
 python3 tests/browser_cue_lab.py cue-lab.html --engine chromium
 python3 tests/browser_cue_lab.py cue-lab.html --engine webkit
+python3 tests/browser_output.py cue-lab.html --engine chromium
+python3 tests/browser_output.py cue-lab.html --engine webkit
 ```

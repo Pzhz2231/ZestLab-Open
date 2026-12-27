@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MODULES = ("web/score.js", "web/run/graph.js", "web/run/conductor.js", "web/run/virtual.js",
            "web/scene/cue-plan.js", "web/scene/cue-search.js",
            "web/scene/cue-passages.js", "web/run/cue-lab.js",
+           "web/run/output-window.js", "tools/cue-lab-output.js",
            "tools/cue-lab-find.js", "tools/cue-lab-ui.js")
 
 
@@ -28,6 +29,8 @@ def build():
         scripts.append(f"// {name}\n{js}\n")
     doc = json.loads(read("examples/tide.cue.json"))
     scripts = "\n".join(scripts).replace("/* TIDE */ null", json.dumps(doc, ensure_ascii=False).replace("<", "\\u003c"))
+    output = read("tools/cue-lab-output.css") + "\n" + read("web/run/output-window.css")
+    scripts = scripts.replace("/* OUTPUT_STYLE */ ''", json.dumps(output).replace("<", "\\u003c"))
     cover = read("docs/brand/cover.svg")
     paths = cover.split("<defs>", 1)[1].split("</g>", 1)[0] + "</g>"
     if '<g id="mark">' not in paths or "</defs>" in paths:
