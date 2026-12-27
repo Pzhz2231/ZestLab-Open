@@ -17,12 +17,20 @@ export async function walk(g, vars, supplied, choices, enqueue, planner=null, ba
    pos=0; starts=new Map();cut.clear();fades.clear();active=[]
    for(const x of clips(g.tree.scenes[i]||{}))if(!g.manual.has(x.id))starts.set(x.id,x.start)
    return true
-  },stop(){},fire(id){if(starts.has(id))return false;starts.set(id,pos);changes++;return true},
+  },stop(){},fire(id){
+   if(starts.has(id))return false
+   starts.set(id,pos);changes++
+   // Later Cues in this same dispatch can automate the newly fired clip.
+   // Do not mutate the active snapshot already handed to the conductor.
+   active=[...active,id]
+   return true
+  },
   cut(id){if(!starts.has(id)||cut.has(id))return false;cut.add(id);changes++;return true},
   cueLevel(id){return active.includes(id)&&!fades.has(id)},
   cueFade(id,ms){
    if(!active.includes(id)||fades.has(id))return false
-   fades.set(id,pos+ms);changes++;return true
+   const clip=g.find(id),end=clip.loop==='scene'?Infinity:starts.get(id)+clip.length
+   fades.set(id,Math.min(pos+ms,end));changes++;return true
   }
  }
  const c=new Conductor(g,player,async()=>({simulation:true}),()=>{})

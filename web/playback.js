@@ -992,18 +992,23 @@ export function createPlayer(canvas,onState=()=>{},layers=null){
     if(!sh?.ready||sh.pending||sh.paused||!item?.source||item.carried||item.done||
         item.local!==null||item.fadeEnd||item.c.kind!=='audio')return false
     if(fade?(!Number.isInteger(value)||value<1||value>60000):(!Number.isFinite(value)||value<0||value>2))return false
-    const at=Math.max(clock(r),sh.resumeFrom||0)
+    // Audio starts at a buffer boundary just ahead of the rendered frame.
+    // Only a source already fired by the conductor may receive another Cue
+    // in that interval. Never pre-empt a future automatic track start.
+    const now=Math.max(clock(r),sh.resumeFrom||0)
+    const at=item.c.manual?Math.max(now,item.c.startSample):now
     if(!present(item.c,at)||at<item.resumeAt)return false
     try{
       const gain=item.source.fader.gain
       if(fade){
         item.fadeStart=at;item.fadeEnd=Math.min(item.c.end,at+time(value))
-        item.fadeLevel=gain.value
+        item.fadeLevel=at>now?(item.c.level??1):gain.value
         fadeSource(r,item,at)
         event(r,'cue-fade',{id,at,end:item.fadeEnd})
       }else{
         item.c.level=item.c.suppressed?0:value
-        gain.setTargetAtTime(item.c.level,(r.origin+at)/HZ,.004)
+        if(at>now)gain.setValueAtTime(item.c.level,(r.origin+at)/HZ)
+        else gain.setTargetAtTime(item.c.level,(r.origin+at)/HZ,.004)
         event(r,'cue-level',{id,at,level:item.c.level})
       }
       return true

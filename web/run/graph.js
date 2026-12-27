@@ -75,7 +75,8 @@ export function prepare(document){
   }
   if(n.cue||doWhat==='cue'){
    if(parent.type!=='scene'||!n.cue||doWhat!=='cue'||r.trigger!=='elapsed'||!Number.isFinite(r.seconds)||
-     r.seconds<0||r.seconds>86400||r.target!=='next'||n.interaction||!['event','director'].includes(n.action)||
+     r.seconds<0||r.seconds>86400||Math.round(r.seconds*1000)/1000!==r.seconds||
+     r.target!=='next'||r.source!=null||n.interaction||!['event','director'].includes(n.action)||
      !Array.isArray(n.cue.actions)||n.cue.actions.length>64||typeof n.cue.test!=='string')bad('Cue 设置不完整')
    if(n.cue.test){
     if(n.action!=='event')bad('条件 Cue 不能同时等待导演')
@@ -128,13 +129,31 @@ export function prepare(document){
    if(keys.has(key)&&writes.has(key))throw Error('「'+scene.name+'」有多项互动写入「'+key+'」，请分别命名结果变量')
    writes.set(key,n)
   }
-  // An awaited ballot must be able to open before the score clock stops.
+  // The score clock stops at a conditional Cue but media already playing
+  // can still finish. Follow producers through module and media references,
+  // including the authored order of Cues with an identical timecode.
+  if(!scene.nodes.some(n=>n.cue?.test))continue
+  const order=new Map(scene.nodes.map((n,i)=>[n.id,i])),starts=new Map()
+  for(const n of scene.nodes)for(const a of n.cue?.actions||[])if(a.op==='play')starts.set(a.clipId,n)
   for(const n of scene.nodes)if(n.cue?.test){
-   const producer=writes.get(tests.get(n.id).key)
+   const key=tests.get(n.id).key,producer=writes.get(key)
    if(!producer)continue
-   const r=rel(producer)
-   if(r.trigger==='sceneEnd'||r.trigger==='elapsed'&&Math.round(r.seconds*1000)>Math.round(rel(n).seconds*1000))
-    throw Error('请把「'+producer.name+'」安排在条件 Cue「'+n.name+'」之前或同一时刻')
+   const seen=new Set(),at=rel(n).seconds
+   const later=source=>rel(source).seconds>at||rel(source).seconds===at&&order.get(source.id)>=order.get(n.id)
+   let source=producer,blocked=false
+   while(source&&!seen.has(source.id)){
+    seen.add(source.id)
+    if(source.cue){blocked=later(source);break}
+    const r=rel(source)
+    if(r.trigger==='moduleEnd'){source=find(r.source);continue}
+    if(r.trigger==='mediaEnd'){
+     const start=starts.get(r.source)
+     blocked=start?later(start):deferred.has(r.source)&&media.get(r.source).start>=Math.round(at*1000)
+    }else blocked=r.trigger==='sceneEnd'||r.trigger==='elapsed'&&Math.round(r.seconds*1000)>Math.round(at*1000)||
+      r.trigger==='condition'&&tests.get(source.id)?.key===key
+    break
+   }
+   if(blocked)throw Error('「'+producer.name+'」无法在条件 Cue「'+n.name+'」前取得结果。请提前触发互动，或调整它等待的来源。')
   }
  }
  const outputs=new Set([...tree.map.values()].flatMap(({n})=>n.interaction?[n.interaction.output||'互动结果']:[]))
