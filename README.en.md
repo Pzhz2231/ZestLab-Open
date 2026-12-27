@@ -11,6 +11,12 @@
   <a href="https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.1.0/harbor.html"><strong>Try Harbor</strong></a> &nbsp;· <a href="#quickstart">Quick start</a> &nbsp;· <a href="https://github.com/Pzhz2231/ZestSDK">ZestSDK</a> &nbsp;· <a href="README.md">中文</a>
 </p>
 
+## Rehearse a sound bed across five Cues
+
+[Download the offline Cue Lab](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.2.0/cue-lab.html) and open it in a desktop browser. Press **开始试排** to start. At 2.2 seconds, wait before pressing GO. The Cue clock stops while the media clock keeps running. Release GO to light the lighthouse on route A. Try route B to raise the sea level to 85%.
+
+Select a Cue to change its time or actions. Add, remove or undo an edit, then export JSON and open it again. This silent simulation runs locally and has no cloud storage. The [English guide](docs/CueLab.en.md) maps the Chinese controls and includes a mark-only exercise.
+
 ## Two ways home
 
 The fog rolls in. Should the boat follow the lighthouse or the fishing lights? [Download Harbor](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.1.0/harbor.html), open `harbor.html` in your browser and try both choices. Expand the event log to see where the scenes diverge and rejoin.
@@ -62,7 +68,7 @@ The [rehearsal entry point](rehearse.py) validates the score and opens an in-mem
 | Handle cues, jumps and recovery | [Conductor](web/run/conductor.js) · [Restart plan](web/run/restart-plan.js) |
 | Synchronize timecode and play media | [LTC / MTC](web/run/smpte.js) · [Player](web/playback.js) · [Program output](web/run/program-output.js) |
 
-[Version 0.1.0](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.1.0) ships engine modules and offline examples. The full Studio app, device deployment, AI features, hosted accounts and billing are maintained separately. The player expects same-origin media from a host. Test your hardware separately before a live show.
+[Version 0.2.0](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.2.0) ships engine modules and offline examples. The full Studio app, device deployment, AI features, hosted accounts and billing are maintained separately. The player expects same-origin media from a host. Test your hardware separately before a live show.
 
 ## Welcome the audience
 

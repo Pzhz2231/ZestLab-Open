@@ -6,33 +6,76 @@ export function hasInput(variables,key){
  return Object.hasOwn(variables,key)&&Boolean(variables[key])
 }
 
-export async function walk(g, vars, supplied, choices, enqueue, planner=null, ballots=null){
- let pos=0,show=0,starts=new Map(),cut=new Set(),active=[],frames=0
- const actions=[], picked={},transitions=[],waiting=new WeakMap()
- let changes=0
- const fades=new Map()
- const player={
+// The caller owns time. A batch route can jump to the next media boundary,
+// while an interactive rehearsal can sample the identical player per frame.
+// Stop the supplied clock for pause. During GO waits only scoreTime freezes.
+export function silentPlayer(g,entered=()=>{}){
+ let pos=0,active=[],changes=0
+ const starts=new Map(),cut=new Set(),fades=new Map(),levels=new Map()
+ return {
+  get changes(){return changes},
   enter(i,leave={}){
-   if(Object.keys(leave).length)transitions.push({show,leave})
-   pos=0; starts=new Map();cut.clear();fades.clear();active=[]
+   pos=0;active=[];starts.clear();cut.clear();fades.clear();levels.clear()
    for(const x of clips(g.tree.scenes[i]||{}))if(!g.manual.has(x.id))starts.set(x.id,x.start)
+   entered(i,leave)
    return true
-  },stop(){},fire(id){
+  },
+  stop(){},pause(){},resume(){},
+  fire(id){
    if(starts.has(id))return false
    starts.set(id,pos);changes++
    // Later Cues in this same dispatch can automate the newly fired clip.
-   // Do not mutate the active snapshot already handed to the conductor.
+   // Never mutate a frame that was already handed to the conductor.
    active=[...active,id]
    return true
   },
   cut(id){if(!starts.has(id)||cut.has(id))return false;cut.add(id);changes++;return true},
-  cueLevel(id){return active.includes(id)&&!fades.has(id)},
+  cueLevel(id,value){
+   if(!active.includes(id)||cut.has(id)||fades.has(id))return false
+   levels.set(id,value);return true
+  },
   cueFade(id,ms){
-   if(!active.includes(id)||fades.has(id))return false
+   if(!active.includes(id)||cut.has(id)||fades.has(id))return false
    const clip=g.find(id),end=clip.loop==='scene'?Infinity:starts.get(id)+clip.length
-   fades.set(id,Math.min(pos+ms,end));changes++;return true
+   fades.set(id,{start:pos,end:Math.min(pos+ms,end)});changes++;return true
+  },
+  level(id){
+   if(!active.includes(id)||cut.has(id))return 0
+   const fade=fades.get(id),level=levels.get(id)??1
+   return fade?level*Math.max(0,(fade.end-pos)/(fade.end-fade.start)):level
+  },
+  sample(index,position,showPosition){
+   pos=position
+   let delta=Infinity
+   const completed=[],held=[],faded=[];active=[]
+   for(const [id,start] of starts){
+    const x=g.find(id)
+    if(cut.has(id))continue
+    if(fades.has(id)){
+     const left=fades.get(id).end-pos
+     if(left<=0){completed.push(id);faded.push(id);continue}
+     delta=Math.min(delta,left)
+    }
+    if(pos<start)delta=Math.min(delta,start-pos)
+    else if(x.loop!=='scene'&&pos>=start+x.length){
+     completed.push(id);if(x.hold)held.push(id)
+    }else{
+     active.push(id)
+     if(x.loop!=='scene')delta=Math.min(delta,start+x.length-pos)
+    }
+   }
+   return {delta,frame:{index,state:'playing',position,showPosition,active,held,completed,faded,pausedClips:[]}}
   }
  }
+}
+
+export async function walk(g, vars, supplied, choices, enqueue, planner=null, ballots=null){
+ let pos=0,show=0,frames=0
+ const actions=[], picked={},transitions=[],waiting=new WeakMap()
+ const player=silentPlayer(g,(_,leave)=>{
+  if(Object.keys(leave).length)transitions.push({show,leave})
+  pos=0
+ })
  const c=new Conductor(g,player,async()=>({simulation:true}),()=>{})
  const recorded=new Map()
  c.bus.on('interaction',event=>{
@@ -43,27 +86,10 @@ export async function walk(g, vars, supplied, choices, enqueue, planner=null, ba
  c.start(null,vars)
  let reason=''
  while(!c.terminal&&++frames<=2048){
-  const k=c.turn,entering=c.entering,serial=changes
-  let delta=Infinity
-  const completed=[],held=[],faded=[];active=[]
-  for(const [id,start] of starts){
-   const x=g.find(id)
-   if(cut.has(id))continue
-   if(fades.has(id)){
-    const left=fades.get(id)-pos
-    if(left<=0){completed.push(id);faded.push(id);continue}
-    delta=Math.min(delta,left)
-   }
-   if(pos<start)delta=Math.min(delta,start-pos)
-   else if(x.loop!=='scene'&&pos>=start+x.length){
-    completed.push(id);if(x.hold)held.push(id)
-   }else{
-    active.push(id)
-    if(x.loop!=='scene')delta=Math.min(delta,start+x.length-pos)
-   }
-  }
-  c.frame({index:c.index,state:'playing',position:pos,showPosition:show,active,held,completed,faded,pausedClips:[]})
-  if(c.terminal||c.turn!==k||entering||serial!==changes)continue
+  const k=c.turn,entering=c.entering,serial=player.changes
+  let {delta,frame}=player.sample(c.index,pos,show)
+  c.frame(frame)
+  if(c.terminal||c.turn!==k||entering||serial!==player.changes)continue
   const marker=c.markerLine?.[c.markerIndex]
   if(marker&&!c.markerWait)delta=Math.min(delta,Math.max(0,marker.at-c.scoreTime()))
   if(c.branch){

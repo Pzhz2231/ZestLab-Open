@@ -1,0 +1,11 @@
+{
+  "format": "zestlab.cue-lab/1",
+  "title": "潮汐来信",
+  "cues": [
+    {"name": "潮声起", "ms": 0, "mode": "auto", "actions": [{"op": "play", "clipId": "sea"}]},
+    {"name": "等导演放行", "ms": 2200, "mode": "go", "actions": [{"op": "level", "clipId": "sea", "value": 35}]},
+    {"name": "灯塔亮起", "ms": 3100, "mode": "A", "actions": [{"op": "play", "clipId": "light"}]},
+    {"name": "浪潮回升", "ms": 4600, "mode": "B", "actions": [{"op": "level", "clipId": "sea", "value": 85}]},
+    {"name": "落幕", "ms": 6200, "mode": "auto", "actions": [{"op": "fade", "clipId": "sea", "value": 1800}, {"op": "stop", "clipId": "light"}]}
+  ]
+}

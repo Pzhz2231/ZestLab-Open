@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Cue 排练台 · ZestLab Open</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<header class="bar">
+ <div class="brand"><svg viewBox="0 0 542 542" aria-hidden="true"><defs><!-- MARK --></defs><use href="#mark"/></svg>ZestLab <span>Open</span></div>
+ <div class="files" role="group" aria-label="排练单">
+  <button id="undo" disabled>撤销</button><button id="redo" disabled>重做</button>
+  <button id="open">打开</button><input id="file" type="file" accept=".json,application/json" hidden>
+  <button id="save">导出 JSON</button>
+ </div>
+</header>
+<main>
+ <header class="title">
+  <div><p class="eyebrow">CUE LAB　 /　 离线排练台</p>
+   <h1><button id="rename" title="修改排练单名称"><span id="title"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 13 10-10 4 4L7 17l-5 1zM11 5l4 4"/></svg></button></h1>
+  </div>
+  <div class="field" id="routes" role="group" aria-label="模拟航线">
+   <span>模拟结果</span><div class="toggle"><button data-route="A" aria-pressed="true">A　灯塔</button><button data-route="B" aria-pressed="false">B　潮声</button></div>
+  </div>
+ </header>
+ <div class="layout">
+  <section class="stage" aria-label="虚拟舞台">
+   <div class="waterView">
+    <canvas aria-hidden="true"></canvas>
+    <div class="meters">
+     <div><span>Cue 时间</span><time id="scoreTime">00:00.0</time></div>
+     <div><span>媒体时间</span><time id="mediaTime">00:00.0</time></div>
+    </div>
+    <span class="silent">静音模拟</span>
+    <div class="state" role="status" aria-atomic="true"><span id="phase"></span><strong id="caption"></strong></div>
+   </div>
+   <div class="transport">
+    <button class="primary" id="play">开始试排</button>
+    <button id="pause" disabled>暂停</button><button id="stop" disabled>停止</button>
+    <span id="level">潮声 <b>—</b></span>
+   </div>
+   <div class="timeline" aria-label="片段和 Cue 的时间关系">
+    <div class="ruler"><span>编排</span><div id="ticks"></div></div>
+    <div id="lanes"></div>
+    <div class="over"><div id="pins"></div><i id="head"></i></div>
+   </div>
+  </section>
+  <section class="list" aria-labelledby="order">
+   <header><h2 id="order">本场 Cue</h2><button id="add">＋ 新建 Cue</button></header>
+   <ol id="rows"></ol>
+   <p id="hint">点选任一 Cue 调整时间、触发方式和动作。</p>
+  </section>
+ </div>
+ <footer><span id="message" role="status">仅在本页试排。关闭页面前，导出排练单即可保留修改。</span><button id="reset">恢复示例</button></footer>
+ <details id="log"><summary>查看执行记录</summary><ol></ol></details>
+ <small>ZestLab Open 0.2.0　·　AGPL-3.0-only　·　github.com/Pzhz2231/ZestLab-Open</small>
+</main>
+<dialog id="edit" aria-labelledby="heading">
+ <form>
+  <header><h2 id="heading">编辑 Cue</h2><button id="close" type="button" aria-label="关闭">×</button></header>
+  <div class="editFields">
+   <label>名称<input name="name" required maxlength="40" autocomplete="off"></label>
+   <label id="at">位置（秒）<input name="seconds" type="number" min="0" max="600" step="0.001" required></label>
+  </div>
+  <section id="settings">
+   <fieldset id="modes"><legend>触发方式</legend>
+    <div class="toggle"><button type="button" data-mode="auto">自动</button><button type="button" data-mode="go">导演 GO</button><button type="button" data-mode="A">条件 A</button><button type="button" data-mode="B">条件 B</button></div>
+    <p id="tip"></p>
+   </fieldset>
+   <div id="ops"></div>
+  </section>
+  <p role="alert" id="error"></p>
+  <footer><button type="button" id="del">移除</button><button type="button" id="cancel">取消</button><button type="submit" class="primary">保存</button></footer>
+ </form>
+</dialog>
+<script>/* LOGIC */</script>
+<!-- Source and build instructions at https://github.com/Pzhz2231/ZestLab-Open/tree/v0.2.0 -->
+<template id="licenses"><pre><!-- LICENSES --></pre></template>
+</body>
+</html>

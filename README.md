@@ -5,11 +5,17 @@
 </picture>
 </h1>
 
-<p align="center">编排场景与声画，让观众投票决定下一幕。</p>
+<p align="center">编排场景与声画，试排 Cue、导演放行和演出分支。</p>
 
 <p align="center">
-  <a href="https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.1.0/harbor.html"><strong>离线演示</strong></a> &nbsp;· <a href="#quickstart">快速开始</a> &nbsp;· <a href="https://github.com/Pzhz2231/ZestSDK">ZestSDK</a> &nbsp;· <a href="README.en.md">English</a>
+  <a href="https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.1.0/harbor.html"><strong>试演归港</strong></a> &nbsp;· <a href="#quickstart">快速开始</a> &nbsp;· <a href="https://github.com/Pzhz2231/ZestSDK">ZestSDK</a> &nbsp;· <a href="README.en.md">English</a>
 </p>
+
+## 试排一段跨越五个 Cue 的潮声
+
+[下载离线 Cue 排练台](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.2.0/cue-lab.html)，用桌面浏览器打开。点「开始试排」，到 2.2 秒时先别按 GO。观察左上角的两个时钟，Cue 停在原位，已经起播的潮声仍在走。按下「GO · 放行」后，A 航线点亮灯塔。再换成 B，潮声会升到 85%。
+
+点右边的 Cue 改动作或时间，也可以新建、移除和撤销。导出 JSON 后，用「打开」继续编辑。页面只做静音模拟，不保存到云端。试试[使用说明](docs/CueLab.md)里的纯标记排练。
 
 ## 《归港》的两条航线
 
@@ -62,7 +68,7 @@ python3 rehearse.py
 | 处理导演确认、跳转和恢复 | [调度器](web/run/conductor.js) · [恢复计划](web/run/restart-plan.js) |
 | 同步时间码、播放和输出 | [LTC / MTC](web/run/smpte.js) · [播放器](web/playback.js) · [节目输出](web/run/program-output.js) |
 
-**版本范围**　[0.1.0](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.1.0) 提供可复用的引擎模块和离线示例。完整 Studio 工作台、设备部署服务、AI 功能、云端账户与计费由 ZestLab 独立维护。播放器需要宿主提供同源媒体，接入现场设备前请单独验证。
+**版本范围**　[0.2.0](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.2.0) 提供可复用的引擎模块和离线示例。完整 Studio 工作台、设备部署服务、AI 功能、云端账户与计费由 ZestLab 独立维护。播放器需要宿主提供同源媒体，接入现场设备前请单独验证。
 
 ## 为观众设计候场和谢幕页
 
