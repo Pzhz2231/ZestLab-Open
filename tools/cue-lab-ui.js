@@ -2,6 +2,7 @@
 import {actionName,cueAt} from '../web/scene/cue-plan.js'
 import {labScore,labRehearsal} from '../web/run/cue-lab.js'
 import {signals} from '../web/run/graph.js'
+import {cueLocator} from './cue-lab-find.js'
 
 const example=/* TIDE */ null
 const q=s=>document.querySelector(s)
@@ -101,6 +102,7 @@ function drawSea(ms,volume,lit){
  }
 }
 
+const locator=cueLocator({q,stamp,edit,running})
 function updateControls(){
  const locked=Boolean(running())
  for(const b of document.querySelectorAll('#rename,#open,#add,#reset,[data-route],#rows button'))b.disabled=locked
@@ -108,7 +110,7 @@ function updateControls(){
  q('#redo').disabled=locked||!redo.length
  q('#add').disabled=locked||score.points.length===64
  q('#pause').disabled=q('#stop').disabled=!locked
- q('#hint').textContent=locked?'试排中。停止后可继续编辑。':'点选任一 Cue 调整时间、触发方式和动作。'
+ locator.controls(locked)
 }
 function report(value,error=false){
  q('#message').textContent=value
@@ -155,6 +157,7 @@ function renderDocument(){
   const lane=part('div');lane.className='lane';lane.append(part('span','标记'),part('div'));q('#lanes').append(lane)
  }
  q('#log ol').replaceChildren(part('li','开始试排后，可在这里回看执行顺序。'))
+ locator.bind(score)
  updateControls();paint(true)
 }
 
@@ -164,7 +167,7 @@ function paint(force=false){
  const position=run?.last.position||0,cursor=run?.scoreTime()||0
  const waiting=live&&run.markerWait?.g.n
  const pending=live&&run.gates.find(g=>g.state==='future')?.n
- const focus=waiting||pending||(!run?score.points[0]:null)
+ const focus=waiting||pending
  const gate=Boolean(live&&(waiting||run.manualExit))
  const volume=session?.level('sea')||0
  const on=id=>live&&run.last.active.includes(id)
@@ -186,7 +189,7 @@ function paint(force=false){
   q('.stage').dataset.state=waiting?'waiting':live?'running':'idle'
   value('#phase',status)
   const caption=run?.reason||(waiting?waiting.name:pending?'下一条 · '+pending.name:
-   !run?score.points[0].name:live&&run.manualExit?'确认结束本场':live?'片段继续播放':'本轮已走完')
+   !run?'首个 Cue · '+score.points[0].name:live&&run.manualExit?'确认结束本场':live?'片段继续播放':'本轮已走完')
   const label=q('#caption')
   if(label.textContent!==caption){
    label.dataset.new='false';label.textContent=caption;label.title=caption
@@ -326,7 +329,7 @@ window.addEventListener('beforeunload',e=>{
  if(clean()!==saved){e.preventDefault();e.returnValue=''}
 })
 document.addEventListener('keydown',e=>{
- if(dialog.open||e.isComposing||e.repeat)return
+ if(dialog.open||e.isComposing||e.repeat||e.defaultPrevented||e.target.closest('input'))return
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
   e.preventDefault();q(e.shiftKey?'#redo':'#undo').click()
  }else if(e.code==='Space'&&!e.target.closest('button,summary,input')&&running()){

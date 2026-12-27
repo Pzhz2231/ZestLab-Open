@@ -7,7 +7,8 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = ("web/score.js", "web/run/graph.js", "web/run/conductor.js", "web/run/virtual.js",
-           "web/scene/cue-plan.js", "web/run/cue-lab.js", "tools/cue-lab-ui.js")
+           "web/scene/cue-plan.js", "web/scene/cue-search.js", "web/run/cue-lab.js",
+           "tools/cue-lab-find.js", "tools/cue-lab-ui.js")
 
 
 def read(name):

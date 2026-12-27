@@ -166,3 +166,27 @@ form footer{justify-content:flex-end;gap:.55rem;margin-top:1.4rem}
  @keyframes appear{from{opacity:0;transform:translateY(.38rem)}to{opacity:1;transform:translateY(0)}}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* The search bar replaces the list header without reducing track space. */
+#cueActions,#findBox{display:flex;align-items:center;gap:.5rem;min-width:0}
+#findBox{width:100%;gap:.45rem}
+#findBox input{flex:1;min-width:0;padding-inline:.72rem}
+#findBox input::placeholder{color:var(--muted)}
+#matches{color:var(--blue);font: .86rem var(--mono);white-space:nowrap}
+#dismiss{padding-inline:.6rem;white-space:nowrap}
+#find{width:2.5rem;padding:0;display:grid;place-items:center}
+#find svg{width:1.2rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+#noCues{margin:auto;padding:2rem 1rem;color:var(--muted);text-align:center}
+#rows li[data-picked] button{background:#163036;border-color:#3c7073;box-shadow:inset .16rem 0 var(--mint)}
+#rows li[data-picked] time{color:var(--mint)}
+#hint{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.over[aria-disabled=false]{pointer-events:auto;cursor:crosshair;touch-action:pan-y;user-select:none;border-radius:.3rem}
+.over:focus-visible{outline-offset:.36rem}
+#pins i:before{content:"";position:absolute;left:-.3rem;top:-.08rem;height:.5rem;width:.5rem;transform:rotate(45deg);background:var(--deck);border:1px solid var(--blue);border-radius:.12rem}
+#pins i[data-picked]{border-left:2px solid var(--mint);z-index:1;box-shadow:0 0 .55rem #92e2ff66}
+#pins i[data-picked]:before{background:var(--mint);border-color:var(--mint);transform:rotate(45deg) scale(1.45)}
+#pins i[data-faded]{opacity:.28}
+@media(prefers-reduced-motion:no-preference){
+ #findBox:not([hidden]){animation:appear .2s var(--ease)}
+ #pins i,#pins i:before{transition:opacity .16s,background .16s,transform .18s var(--ease)}
+}

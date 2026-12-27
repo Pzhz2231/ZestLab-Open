@@ -17,6 +17,8 @@ class CueLabTest(unittest.TestCase):
         self.assertIn("class Conductor", page)
         self.assertIn("function silentPlayer", page)
         self.assertIn("function clipPlan", page)
+        self.assertIn("function indexCues", page)
+        self.assertIn("function cueLocator", page)
         self.assertIn("default-src 'none'", page)
         self.assertIn(html.escape((ROOT / "LICENSE").read_text(encoding="utf-8"), quote=False), page)
         self.assertEqual(page.count("<script>"), 1)

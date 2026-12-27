@@ -45,18 +45,32 @@
    <div class="timeline" aria-label="片段和 Cue 的时间关系">
     <div class="ruler"><span>编排</span><div id="ticks"></div></div>
     <div id="lanes"></div>
-    <div class="over"><div id="pins"></div><i id="head"></i></div>
+    <div class="over" role="slider" aria-label="按时间选择 Cue" aria-orientation="horizontal" aria-controls="rows" aria-describedby="hint" aria-valuemin="1" tabindex="0"><div id="pins"></div><i id="head"></i></div>
    </div>
   </section>
   <section class="list" aria-labelledby="order">
-   <header><h2 id="order">本场 Cue</h2><button id="add">＋ 新建 Cue</button></header>
+   <header>
+    <h2 id="order">本场 Cue</h2>
+    <div id="cueActions">
+     <button id="find" aria-label="查找 Cue" aria-keyshortcuts="Control+k Meta+k" aria-expanded="false" aria-controls="findBox" title="查找 Cue · Ctrl / ⌘ K">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.4" cy="10.4" r="6.9"/><path d="m16 16 5 5"/></svg>
+     </button>
+     <button id="add">＋ 新建 Cue</button>
+    </div>
+    <div id="findBox" role="search" aria-label="本场 Cue" hidden>
+     <input id="query" aria-label="查找 Cue" type="search" autocomplete="off" maxlength="120" aria-controls="rows" placeholder="名称、时间或动作">
+     <span id="matches" role="status" aria-live="polite"></span>
+     <button id="dismiss" aria-label="关闭查找">取消</button>
+    </div>
+   </header>
    <ol id="rows"></ol>
+   <p id="noCues" hidden>没找到匹配的 Cue。试试「GO」或「潮声」。</p>
    <p id="hint">点选任一 Cue 调整时间、触发方式和动作。</p>
   </section>
  </div>
  <footer><span id="message" role="status">仅在本页试排。关闭页面前，导出排练单即可保留修改。</span><button id="reset">恢复示例</button></footer>
  <details id="log"><summary>查看执行记录</summary><ol></ol></details>
- <small>ZestLab Open 0.2.0　·　AGPL-3.0-only　·　github.com/Pzhz2231/ZestLab-Open</small>
+ <small>ZestLab Open 0.3.0　·　AGPL-3.0-only　·　github.com/Pzhz2231/ZestLab-Open</small>
 </main>
 <dialog id="edit" aria-labelledby="heading">
  <form>
@@ -77,7 +91,7 @@
  </form>
 </dialog>
 <script>/* LOGIC */</script>
-<!-- Source and build instructions at https://github.com/Pzhz2231/ZestLab-Open/tree/v0.2.0 -->
+<!-- Source and build instructions at https://github.com/Pzhz2231/ZestLab-Open/tree/v0.3.0 -->
 <template id="licenses"><pre><!-- LICENSES --></pre></template>
 </body>
 </html>
