@@ -1,6 +1,6 @@
 # 离线 Cue 排练台
 
-[English](CueLab.en.md) · [下载单文件](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.6.0/cue-lab.html)
+[English](CueLab.en.md) · [下载单文件](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.6.1/cue-lab.html)
 
 用近期桌面浏览器打开 `cue-lab.html`。整场在浏览器内静音模拟。波纹和灯塔表示两个片段的状态，页面不会连接音响、灯控或观众房间。
 

@@ -117,17 +117,31 @@ export function programOutput(canvas,read,dirty){
   const r=read()
   if(!r?.bus||!r?.ac||!r.show?.ready||!canvas.captureStream)throw Error('当前浏览器不支持节目采集。')
   const out=r.ac.createMediaStreamDestination()
-  const stream=canvas.captureStream(30)
-  r.bus.connect(out)
-  const audio=out.stream.getAudioTracks()[0]
-  stream.addTrack(audio)
-  // A held frame still needs timestamps for the duration of a long wait.
-  const heartbeat=setInterval(()=>{try{ctx.drawImage(canvas,0,0,1,1,0,0,1,1)}catch{}},500)
-  return {stream,close:()=>{
+  let stream,silence,heartbeat,closed=false
+  function close(){
+   if(closed)return
+   closed=true
    clearInterval(heartbeat)
    try{r.bus.disconnect(out)}catch{}
-   for(const track of stream.getTracks())track.stop()
-  }}
+   try{silence?.stop()}catch{}
+   silence?.disconnect()
+   for(const track of new Set([...out.stream.getTracks(),...(stream?.getTracks()||[])]))track.stop()
+  }
+  try{
+   // No active source can leave MediaRecorder without audio timestamps, even
+   // while video keeps running. Clock the recording branch with digital zero.
+   // Never connect this source to the master or the hardware destination.
+   silence=r.ac.createConstantSource()
+   silence.offset.value=0
+   silence.connect(out)
+   silence.start()
+   stream=canvas.captureStream(30)
+   r.bus.connect(out)
+   stream.addTrack(out.stream.getAudioTracks()[0])
+   // A held frame still needs timestamps for the duration of a long wait.
+   heartbeat=setInterval(()=>{try{ctx.drawImage(canvas,0,0,1,1,0,0,1,1)}catch{}},500)
+   return {stream,close}
+  }catch(error){close();throw error}
  }
  return {load,blackout,picture,sound,quiet,restore,dispose,tap,status,
   active:()=>!!hold,hasPicture:()=>!!asset,hasAudio:()=>!!bed}

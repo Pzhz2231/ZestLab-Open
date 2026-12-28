@@ -1,6 +1,6 @@
 # Offline Cue Lab
 
-[中文](CueLab.md) · [Download the standalone page](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.6.0/cue-lab.html)
+[中文](CueLab.md) · [Download the standalone page](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.6.1/cue-lab.html)
 
 Open `cue-lab.html` in a recent desktop browser. The page simulates two clips, sea and lighthouse, with a silent player. It never connects to audio, lighting or audience devices.
 

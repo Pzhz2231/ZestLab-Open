@@ -13,7 +13,7 @@
 
 ## 试排一段跨越五个 Cue 的潮声
 
-[下载离线 Cue 排练台](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.6.0/cue-lab.html)，用桌面浏览器打开。点「开始试排」，到 2.2 秒时先别按 GO。观察左上角的两个时钟，Cue 停在原位，已经起播的潮声仍在走。按下「GO · 放行」后，A 航线点亮灯塔。再换成 B，潮声会升到 85%。
+[下载离线 Cue 排练台](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.6.1/cue-lab.html)，用桌面浏览器打开。点「开始试排」，到 2.2 秒时先别按 GO。观察左上角的两个时钟，Cue 停在原位，已经起播的潮声仍在走。按下「GO · 放行」后，A 航线点亮灯塔。再换成 B，潮声会升到 85%。
 
 点「分屏」打开只显示海面和灯塔的独立舞台。拖到第二块屏幕上，按 **F** 或双击切换全屏。点「收回」可关掉分屏，继续在主窗试排。
 
@@ -61,6 +61,29 @@ python3 rehearse.py
 
 一段声音可以跨过多个 Cue。导演等待期间声音继续播放，放行后可以调整音量，或在投票命中指定选项时淡出。参见 [Cue 数据结构与调度规则](docs/TimelineCues.md) 和 [可运行示例](tests/timeline_cues.mjs)。
 
+## 录制节目输出
+
+[节目采集](web/run/program-output.js)只接收舞台画布和节目混音。[录制模块](web/run/program-archive.js)把静音开头、停留画面和静音片尾都计入录像，导演操作单独记入日志。宿主负责征得录制许可、提供素材和保存文件。离线 Cue 排练台仍是无声的轨道演示。
+
+<details>
+<summary>用两段合成画面验证录像</summary>
+
+请先安装 FFmpeg 和 ffprobe，再在 Python 虚拟环境中运行。浏览器测试在本机生成一段全静音录像和一段带短校准音的录像，不访问摄像头、麦克风或服务端。程序会解码录像，检查首尾画面、音视频时间戳和操作记录。测试文件结束后会自动清理。
+
+```sh
+python3 -m pip install playwright
+python3 -m playwright install chromium webkit
+python3 tests/browser_capture.py --engine chromium
+python3 tests/browser_capture.py --engine webkit
+node tests/program_archive.mjs
+```
+
+接入时，请给每轮演出创建一个录制实例。用户选择保存位置后，通过 `archive.location(handle)` 传入新的空文件，再启用 `archive.state.auto` 或在演出中调用 `archive.start()`。未选文件时使用临时缓存，上限为 640 MiB。首次成功写入前若文件不可用，查看 `state.fallback` 并提示下载。之后如果写入失败，请显示 `state.message` 并保留操作日志，禁止将残片标记为完整录像。
+
+调用 `archive.stop()` 后，等 `state.phase` 变为 `ready` 或 `failed` 再关闭执行窗口。缓存录像在 `state.blob` 中，直接写盘成功时 `state.savedMedia` 为真。用 `archive.summary()` 取出操作记录。[浏览器测试](tests/browser_capture.py)给出了最小接入示例。
+
+</details>
+
 ## 一张选票如何改变演出
 
 [预演入口](rehearse.py)先校验总谱，再创建内存中的互动房间。房间公布结果后，[路线脚本](tools/trace.mjs)把选项交给调度器。调度器只需要总谱和结果，收不到个人选票。
@@ -75,7 +98,7 @@ python3 rehearse.py
 | 处理导演确认、跳转和恢复 | [调度器](web/run/conductor.js) · [恢复计划](web/run/restart-plan.js) |
 | 同步时间码、播放和输出 | [LTC / MTC](web/run/smpte.js) · [播放器](web/playback.js) · [节目输出](web/run/program-output.js) |
 
-**版本范围**　[0.6.0](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.6.0) 提供可复用的引擎模块和离线示例。完整 Studio 工作台、设备部署服务、AI 功能、云端账户与计费由 ZestLab 独立维护。播放器需要宿主提供同源媒体，接入现场设备前请单独验证。
+**版本范围**　[0.6.1](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.6.1) 提供可复用的引擎模块和离线示例。完整 Studio 工作台、设备部署服务、AI 功能、云端账户与计费由 ZestLab 独立维护。播放器需要宿主提供同源媒体，接入现场设备前请单独验证。
 
 ## 为观众设计候场和谢幕页
 

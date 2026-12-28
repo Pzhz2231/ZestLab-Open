@@ -6,55 +6,92 @@ export function programArchive(run,player){
  const supported=typeof MediaRecorder==='function'&&typeof HTMLCanvasElement.prototype.captureStream==='function'
  const mime=supported&&['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m))
  const state={supported:!!mime,auto:false,phase:'idle',message:'',size:0,elapsed:0,blob:null,events:[],partial:false,
-  savedMedia:false,savedEvents:false,file:'',extension:mime&&mime.startsWith('video/mp4')?'.mp4':'.webm'}
- let recorder,tap,chunks=[],started=0,heartbeat,handle,writer,queue,queued=0,writeFailed=false
+  savedMedia:false,savedEvents:false,file:'',fallback:false,extension:mime&&mime.startsWith('video/mp4')?'.mp4':'.webm'}
+ let recorder,tap,chunks=[],started=0,heartbeat,handle,writer,queue,queued=0,written=0,writeFailed=false,finishing=false
  function location(handleOrNull){
   if(state.phase!=='idle'||state.auto)throw Error('请在预约或开始录制前选择保存位置。')
+  if(handleOrNull&&(typeof handleOrNull.getFile!=='function'||typeof handleOrNull.createWritable!=='function'||
+    !handleOrNull.name?.toLowerCase().endsWith(state.extension)))throw Error('请选择可写入的 '+state.extension+' 文件。')
   handle=handleOrNull
   state.file=handle?.name||''
  }
  function diskError(){
   if(writeFailed)return
   writeFailed=true
-  state.message='写入中断，请核对可用空间和文件权限。操作记录仍可单独下载。'
+  state.message='录像未能保存。请核对可用空间和文件权限，操作记录仍可单独下载。'
   stop(state.message)
  }
+ function cacheInstead(){
+  handle=writer=null
+  state.file='';state.fallback=true
+  if(state.phase==='recording')state.message='文件不可写，已转为本机临时缓存。录制结束后请下载实况。'
+ }
  async function openFile(){
-  // A file can change after the picker returns. Never use a populated file.
-  if((await handle.getFile()).size)throw Error()
-  writer=await handle.createWritable()
+  try{
+   // Recheck at show start. A file can change after the picker returns.
+   if((await handle.getFile()).size!==0)throw Error()
+   writer=await handle.createWritable({mode:'exclusive'})
+   if((await handle.getFile()).size!==0)throw Error()
+  }catch{
+   try{await writer?.abort()}catch{}
+   cacheInstead()
+  }
+ }
+ function cache(chunk){
+  chunks.push(chunk)
+  if(state.size>=640*1024*1024)stop('本机缓存达到 640 MiB，仅保留已录制部分。')
+ }
+ async function persist(chunk){
+  if(writeFailed)return
+  if(!writer)return cache(chunk)
+  try{
+   await writer.write(chunk)
+   written+=chunk.size
+  }catch{
+   // A standalone suffix is not a playable recording. Switch only if the
+   // entire stream is still available, including its container header.
+   if(written)return diskError()
+   try{await writer.abort()}catch{}
+   cacheInstead();cache(chunk)
+  }
  }
  function data(e){
   const chunk=e.data
   if(!chunk.size||writeFailed)return
   state.size+=chunk.size
-  if(handle){
-   queued+=chunk.size
-   queue=queue.then(async()=>{
-    if(!writeFailed)await writer.write(chunk)
-    queued-=chunk.size
-   }).catch(diskError)
-   if(queued>64*1024*1024)stop('磁盘写入速度不足，已停止录制。请核对已录制部分。')
-  }else{
-   chunks.push(chunk)
-   if(state.size>=640*1024*1024)stop('本机缓存达到 640 MiB，仅保留已录制部分。')
-  }
+  if(!queue)return cache(chunk)
+  queued+=chunk.size
+  // Keep the same queue across a fallback so a late chunk cannot jump ahead.
+  queue=queue.then(()=>persist(chunk)).catch(diskError).finally(()=>{queued-=chunk.size})
+  if(queued>64*1024*1024)stop('磁盘写入速度不足，已停止录制。请核对已录制部分。')
  }
  async function finish(){
+  if(finishing)return
+  finishing=true
+  if(state.phase==='recording'){
+   state.elapsed=performance.now()-started
+   state.phase='stopping';state.message='录制意外结束，请核对已录制部分。'
+  }
   clearInterval(heartbeat);tap?.close();tap=null
+  if(queue)await queue
   if(handle){
-   await queue
    try{
     if(writeFailed||!state.size){await writer?.abort();diskError()}
-    else{await writer.close();state.savedMedia=true}
-   }catch{diskError()}
+    else{
+     // Some implementations ignore exclusive mode. Never commit over a
+     // destination another writer populated while the performance ran.
+     if((await handle.getFile()).size!==0)throw Error()
+     await writer.close();state.savedMedia=true
+    }
+   }catch{try{await writer?.abort()}catch{}diskError()}
    writer=handle=null
    state.phase=state.savedMedia?'ready':'failed'
    state.message||='实况已保存到所选文件。请下载操作记录。'
   }else{
    state.blob=chunks.length?new Blob(chunks,{type:mime}):null;chunks=[]
    state.phase=state.blob?'ready':'failed'
-   state.message||=state.blob?'录制完成，请在关闭执行窗前下载。':'本次录制未生成有效视频。'
+   if(!state.blob)state.message='本次录制未生成有效视频。'
+   else state.message||=state.fallback?'录像已保存在本机临时缓存。请下载实况和操作记录。':'录制完成，请在关闭执行窗前下载。'
   }
  }
  function start(){
@@ -67,7 +104,7 @@ export function programArchive(run,player){
    recorder.onerror=()=>{state.message='浏览器录制异常，请检查已保留的片段。';stop(state.message)}
    started=performance.now()
    recorder.start(1500)
-   if(handle)queue=openFile().catch(diskError)
+   if(handle)queue=openFile()
    heartbeat=setInterval(()=>{state.elapsed=performance.now()-started},300)
    state.phase='recording';state.message='正在录制主画面、节目混音与导演操作。'
   }catch{

@@ -13,7 +13,7 @@
 
 ## Rehearse a sound bed across five Cues
 
-[Download the offline Cue Lab](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.6.0/cue-lab.html) and open it in a desktop browser. Press **开始试排** to start. At 2.2 seconds, wait before pressing GO. The Cue clock stops while the media clock keeps running. Release GO to light the lighthouse on route A. Try route B to raise the sea level to 85%.
+[Download the offline Cue Lab](https://github.com/Pzhz2231/ZestLab-Open/releases/download/v0.6.1/cue-lab.html) and open it in a desktop browser. Press **开始试排** to start. At 2.2 seconds, wait before pressing GO. The Cue clock stops while the media clock keeps running. Release GO to light the lighthouse on route A. Try route B to raise the sea level to 85%.
 
 Click **分屏** to open a second window showing just the sea and lighthouse. Move it to a second display and press **F** or double-click to switch fullscreen. Choose **收回** to close it while rehearsal continues.
 
@@ -61,6 +61,29 @@ Rename a scene inside one branch of the [Harbor score](examples/harbor.json) and
 
 Keep a clip playing through a director hold, change its level on GO and fade it after a ballot. See the [score format and timing rules](docs/TimelineCues.md) and [runnable example](tests/timeline_cues.mjs).
 
+## Record the program feed
+
+The [capture tap](web/run/program-output.js) accepts the stage canvas and the program mix. The [recorder](web/run/program-archive.js) preserves silent openings, held frames and silent endings. It records operator actions in a separate log. The host obtains consent, supplies media and handles downloads. The standalone Cue Lab remains a silent timeline demo.
+
+<details>
+<summary>Check two synthetic recordings</summary>
+
+Install FFmpeg and ffprobe first. Run these commands in a Python virtual environment. The browser test records silence and a short calibration pulse in separate takes. It decodes the videos, checks the first and last frames, track timestamps and operation logs, then removes the temporary files. It uses no microphone, camera or backend.
+
+```sh
+python3 -m pip install playwright
+python3 -m playwright install chromium webkit
+python3 tests/browser_capture.py --engine chromium
+python3 tests/browser_capture.py --engine webkit
+node tests/program_archive.mjs
+```
+
+Create one recorder per performance. After the user selects a new empty file, pass its handle to `archive.location(handle)`. Set `archive.state.auto` before the show or call `archive.start()` during playback. With no file selected, the recorder uses a 640 MiB memory buffer. If the file is unavailable before the first successful write, check `state.fallback` and offer a download. A later write failure requires a visible `state.message`. Preserve the log and never present a fragment as a complete recording.
+
+After `archive.stop()`, keep the window open until `state.phase` reaches `ready` or `failed`. A cached take is available as `state.blob`. A committed file sets `state.savedMedia` to true. Call `archive.summary()` to retrieve the operation log. See the [browser test](tests/browser_capture.py) for a minimal integration.
+
+</details>
+
 ## Follow a vote through the engine
 
 The [rehearsal entry point](rehearse.py) validates the score and opens an in-memory room. After the room publishes its result, the [route script](tools/trace.mjs) passes the chosen option to the conductor. The individual votes stay in the room.
@@ -75,7 +98,7 @@ The [rehearsal entry point](rehearse.py) validates the score and opens an in-mem
 | Handle cues, jumps and recovery | [Conductor](web/run/conductor.js) · [Restart plan](web/run/restart-plan.js) |
 | Synchronize timecode and play media | [LTC / MTC](web/run/smpte.js) · [Player](web/playback.js) · [Program output](web/run/program-output.js) |
 
-[Version 0.6.0](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.6.0) ships engine modules and offline examples. The full Studio app, device deployment, AI features, hosted accounts and billing are maintained separately. The player expects same-origin media from a host. Test your hardware separately before a live show.
+[Version 0.6.1](https://github.com/Pzhz2231/ZestLab-Open/releases/tag/v0.6.1) ships engine modules and offline examples. The full Studio app, device deployment, AI features, hosted accounts and billing are maintained separately. The player expects same-origin media from a host. Test your hardware separately before a live show.
 
 ## Welcome the audience
 
